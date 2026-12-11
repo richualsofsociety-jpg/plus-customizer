@@ -118,7 +118,7 @@
     try {
       var s = await sb.auth.getSession();
       var u = s.data && s.data.session && s.data.session.user;
-      if (u) setUser(await loadProfile(u));
+      if (u) { setUser(await loadProfile(u)); runAfterSignIn(); }
       else if (currentUser) setUser(null);
     } catch (e) { console.warn('[auth] session check failed', e); }
   }
@@ -222,7 +222,9 @@
       });
       return;
     }
-    return origShowPage(id, skipStudioReset);
+    var r = origShowPage(id, skipStudioReset);
+    if (id === 'studio' && !skipStudioReset && S.product && studioDesign()) showStudioScreen('customizer');
+    return r;
   };
 
   /* ────────────────────────────────────────────────────────────────
@@ -260,31 +262,60 @@
     });
   }
 
-  // "Post to producers": open the job form filled in from the studio design.
+  // The job form lived inside the Find Work page, so opening it navigated
+  // away (out of the Design Studio, losing your place). Move it to the top
+  // level so it opens over whatever page you're on.
+  var jobModal = document.getElementById('post-job-modal');
+  if (jobModal) document.body.appendChild(jobModal);
+
+  // Something to do once the visitor has signed in (e.g. open the job form).
+  var afterSignIn = null;
+  function whenSignedIn(fn) {
+    if (currentUser) { fn(); return; }
+    afterSignIn = fn;
+    showToast('Please sign in to start your project — it\'s free.');
+    openModal();
+  }
+  function runAfterSignIn() {
+    if (!currentUser || !afterSignIn) return;
+    var fn = afterSignIn; afterSignIn = null;
+    setTimeout(fn, 150);
+  }
+  var origCloseModal = window.closeModal;
+  window.closeModal = function () {
+    origCloseModal();
+    if (currentUser) runAfterSignIn(); else afterSignIn = null;
+  };
+
+  window.requireAuthThenPost = function () { whenSignedIn(showJobPostForm); };
+
+  function fillJobForm(d, product) {
+    pickOption(document.getElementById('pj-garment'), product && product.name.split(' ')[0]);
+    var name = document.getElementById('pj-name'); if (name && !name.value && currentUser) name.value = currentUser.name || '';
+    var email = document.getElementById('pj-email'); if (email && !email.value && currentUser) email.value = currentUser.email || '';
+    if (!d) return;
+    pickOption(document.getElementById('pj-method'), d.printMethod);
+    var q = document.getElementById('pj-qty'); if (q && d.qty) q.value = d.qty;
+    var cp = document.getElementById('pj-color-pick'); if (cp && d.colorHex) cp.value = d.colorHex;
+    var cn = document.getElementById('pj-color-name'); if (cn && d.color) cn.value = d.color;
+    var notes = document.getElementById('pj-notes');
+    if (notes && !notes.value) {
+      notes.value = [
+        d.fabric && 'Fabric: ' + d.fabric,
+        d.placement && 'Placement: ' + d.placement,
+        d.size && 'Size: ' + d.size,
+        d.customText && 'Text: "' + d.customText + '"',
+        d.artwork && d.artwork.length && 'Artwork: ' + d.artwork.join(', ')
+      ].filter(Boolean).join('\n');
+    }
+  }
+
+  // "Post to producers": open the job form over the studio, filled in from
+  // the design. If they need to sign in first, it opens right after.
   window.postJobFromStudio = function () {
     var d = studioDesign();
     var product = S.product;
-    requireAuthThenPost();
-    if (!currentUser) return;
-    setTimeout(function () {
-      pickOption(document.getElementById('pj-garment'), product && product.name.split(' ')[0]);
-      if (d) {
-        pickOption(document.getElementById('pj-method'), d.printMethod);
-        var q = document.getElementById('pj-qty'); if (q && d.qty) q.value = d.qty;
-        var cp = document.getElementById('pj-color-pick'); if (cp && d.colorHex) cp.value = d.colorHex;
-        var cn = document.getElementById('pj-color-name'); if (cn && d.color) cn.value = d.color;
-        var notes = document.getElementById('pj-notes');
-        if (notes && !notes.value) {
-          notes.value = [
-            d.fabric && 'Fabric: ' + d.fabric,
-            d.placement && 'Placement: ' + d.placement,
-            d.size && 'Size: ' + d.size,
-            d.customText && 'Text: "' + d.customText + '"',
-            d.artwork && d.artwork.length && 'Artwork: ' + d.artwork.join(', ')
-          ].filter(Boolean).join('\n');
-        }
-      }
-    }, 450);
+    whenSignedIn(function () { showJobPostForm(); fillJobForm(d, product); });
   };
 
   // The dashboard's own job form only saved to this browser (producers never
@@ -292,18 +323,20 @@
   window.openPostJob = function () { requireAuthThenPost(); };
   window.postJobFromDesign = function (id) {
     var d = ((currentUser && currentUser.designs) || []).find(function (x) { return x.id === id; });
-    requireAuthThenPost();
-    setTimeout(function () { if (d) pickOption(document.getElementById('pj-garment'), String(d.product || '').split(' ')[0]); }, 450);
+    whenSignedIn(function () {
+      showJobPostForm();
+      if (d) pickOption(document.getElementById('pj-garment'), String(d.product || '').split(' ')[0]);
+    });
   };
 
   // Producer profile → "Request quote" (was undefined).
   window.requestProducerQuote = function (producerId) {
     var p = typeof getProducerById === 'function' ? getProducerById(producerId) : null;
-    requireAuthThenPost();
-    setTimeout(function () {
+    whenSignedIn(function () {
+      showJobPostForm();
       var notes = document.getElementById('pj-notes');
       if (notes && p && !notes.value) notes.value = 'Quote requested from ' + (p.studio || p.name || 'this producer') + '.\n';
-    }, 450);
+    });
   };
 
   /* ────────────────────────────────────────────────────────────────

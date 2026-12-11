@@ -462,7 +462,19 @@ function syncPreview() {
   ];
   $('preview-summary').innerHTML = rows.map(([k, v]) =>
     `<div class="psum-row"><span class="psum-key">${esc(k)}</span><span class="psum-val">${esc(v)}</span></div>`).join('');
+  saveDraft();
 }
+
+/* The design in progress is kept in this browser, so leaving the studio
+   (posting a job, signing in, reloading) never loses it. */
+const DRAFT_KEY = 'plus_studio_draft';
+function saveDraft() {
+  try { if (state.product) localStorage.setItem(DRAFT_KEY, JSON.stringify(serializeDesign())); } catch (e) {}
+}
+function readDraft() {
+  try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { return null; }
+}
+function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
 
 /* ═══════════════════════════════════════
    STEPS
@@ -608,12 +620,14 @@ async function submitQuote(e) {
   btn.disabled = false; btn.textContent = 'Send Quote Request →';
   if (error) return showOrderError('Your request did not go through: ' + friendlyError(error));
 
+  clearDraft();
   $('success-ref').textContent = shortRef(id);
   $('of-notes').value = '';
   showScreen('screen-success');
 }
 
 function restart() {
+  clearDraft();
   Object.assign(state, freshState());
   clearUploads();
   showScreen('screen-grid');
@@ -890,7 +904,10 @@ function initEmbed() {
   const q = new URLSearchParams(location.search);
   if (q.get('embed') === '1') document.body.classList.add('embed');
   const p = products.find(x => x.id === q.get('product'));
-  if (p) { openDetail(p); startCustomizer(); }
+  if (!p) return;
+  const draft = readDraft();
+  if (draft && draft.productId === p.id && loadDesign(draft)) return;
+  openDetail(p); startCustomizer();
 }
 // Read by the main site's "Post to producers" button (same origin).
 window.getStudioDesign = function () {
