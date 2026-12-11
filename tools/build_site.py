@@ -62,7 +62,18 @@ s = s[:a] + s[a:b].replace("getElementById('pj-", "getElementById('pjd-") + s[b:
 rep('<button onclick="showPage(\'admin\')" style="padding:5px 12px;',
     '<button id="nav-admin-btn" onclick="showPage(\'admin\')" style="display:none;padding:5px 12px;')
 
-# 6. Repairs and hardening that run after the page's own script.
+# 6. Nothing in the top bar, mobile menu or homepage led to the Design Studio.
+rep('''    <button class="nav-link" onclick="showPage('jobs')">Find Work</button>''',
+    '''    <button class="nav-link" onclick="showPage('studio')">Design Studio</button>
+    <button class="nav-link" onclick="showPage('jobs')">Find Work</button>''')
+rep('''  <button class="nav-link" onclick="showPage('jobs');closeMobileMenu()" style="padding:.875rem 0;border-bottom:1px solid var(--border);width:100%;text-align:left;font-size:14px;">Find Work</button>''',
+    '''  <button class="nav-link" onclick="showPage('studio');closeMobileMenu()" style="padding:.875rem 0;border-bottom:1px solid var(--border);width:100%;text-align:left;font-size:14px;">Design Studio</button>
+  <button class="nav-link" onclick="showPage('jobs');closeMobileMenu()" style="padding:.875rem 0;border-bottom:1px solid var(--border);width:100%;text-align:left;font-size:14px;">Find Work</button>''')
+rep('''      <button onclick="showPage('producers')" style="padding:16px 36px;''',
+    '''      <button onclick="showPage('studio')" style="padding:16px 36px;background:none;border:1px solid var(--gold-bd);border-radius:2px;color:var(--gold);font-family:var(--fm);font-size:12px;letter-spacing:.14em;cursor:pointer;">DESIGN YOUR PIECE</button>
+      <button onclick="showPage('producers')" style="padding:16px 36px;''')
+
+# 7. Repairs and hardening that run after the page's own script.
 rep('</body>', '<script src="/js/site-fixes.js"></script>\n</body>')
 
 (root / 'public/index.html').write_text(s)
