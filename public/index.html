@@ -16,9 +16,9 @@ src="https://www.facebook.com/tr?id=620249220836024&ev=PageView&noscript=1"/></n
 <!-- End Meta Pixel -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="PeopleLikeUsStudios&#8482; &#8212; Custom clothing production. Hollywood, CA.">
+<meta name="description" content="PeopleLikeUsStudios&#8482; &#8212; the marketplace for fashion design and production. Design your piece, hire creatives and get it made by verified studios. Hollywood, CA.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23000'/><text x='16' y='23' font-family='Arial Black' font-size='20' fill='%23C9A84C' text-anchor='middle'>P</text></svg>">
-<title>P.L.U.S. &#8212; PeopleLikeUsStudios&#8482;</title>
+<title>P.L.U.S. &#8212; Fashion design &amp; production marketplace</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="/vendor/emailjs.min.js"></script>
 <script src="/vendor/supabase.js"></script>
@@ -1099,60 +1099,79 @@ html:not(.light) .mcanvas{background:#1A1917;background-image:linear-gradient(rg
 <div class="screen active" id="page-home">
 
   <!-- Hero -->
-  <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem;position:relative;overflow:hidden;background:var(--bg);">
-    <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%, rgba(201,168,76,0.06) 0%, transparent 70%);pointer-events:none;"></div>
-    <div style="font-family:var(--fm);font-size:10px;letter-spacing:.3em;color:var(--gold);margin-bottom:2rem;opacity:.8;">PEOPLELIKEUSSTUDIOS™ PLATFORM</div>
-    <h1 style="font-family:var(--fe);font-size:clamp(48px,8vw,96px);font-weight:300;line-height:1;margin-bottom:1.5rem;max-width:900px;">The marketplace for<br><em style="color:var(--gold);">fashion production</em></h1>
-    <p style="font-size:clamp(14px,2vw,18px);color:var(--muted);max-width:520px;line-height:1.7;margin-bottom:3rem;">Post a production job. Get bids from verified studios worldwide. Pick the best. Get it made.</p>
-    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:5rem;">
-      <button onclick="requireAuthThenPost()" style="padding:16px 36px;background:var(--gold);border:none;border-radius:2px;color:#000;font-family:var(--fm);font-size:12px;letter-spacing:.14em;font-weight:700;cursor:pointer;">START YOUR PROJECT</button>
-      <button onclick="showPage('studio')" style="padding:16px 36px;background:none;border:1px solid var(--gold-bd);border-radius:2px;color:var(--gold);font-family:var(--fm);font-size:12px;letter-spacing:.14em;cursor:pointer;">DESIGN YOUR PIECE</button>
-      <button onclick="showPage('producers')" style="padding:16px 36px;background:none;border:1px solid var(--border2);border-radius:2px;color:var(--off);font-family:var(--fm);font-size:12px;letter-spacing:.14em;cursor:pointer;">BROWSE PRODUCERS</button>
+  <section class="hx-hero">
+    <div class="hx-glow"></div>
+    <div class="hx-eyebrow">PEOPLELIKEUSSTUDIOS™ · HOLLYWOOD, CA</div>
+    <h1 class="hx-title">The marketplace for<br><em>fashion design</em> <span class="hx-amp">&amp;</span> <em>production</em></h1>
+    <p class="hx-sub">From first sketch to finished garment. Design your piece, team up with creatives, and get it made by verified studios, all in one place.</p>
+    <div class="hx-ctas">
+      <button class="hx-btn gold" onclick="showPage('studio')">START DESIGNING</button>
+      <button class="hx-btn" onclick="requireAuthThenPost()">START YOUR PROJECT</button>
+      <button class="hx-btn ghost" onclick="showPage('producers')">BROWSE PRODUCERS</button>
     </div>
+    <div class="hx-stats">
+      <div><div id="home-stat-jobs" class="hx-num gold">—</div><div class="hx-lbl">OPEN PROJECTS</div></div>
+      <div><div id="home-stat-producers" class="hx-num">—</div><div class="hx-lbl">PRODUCERS</div></div>
+      <div><div id="home-stat-bids" class="hx-num">—</div><div class="hx-lbl">BIDS PLACED</div></div>
+    </div>
+  </section>
 
-    <!-- Stats -->
-    <div style="display:flex;gap:3rem;flex-wrap:wrap;justify-content:center;border-top:1px solid var(--border);padding-top:2.5rem;width:100%;max-width:600px;">
-      <div style="text-align:center;">
-        <div id="home-stat-jobs" style="font-family:var(--fe);font-size:36px;font-weight:300;color:var(--gold);">—</div>
-        <div style="font-size:11px;font-family:var(--fm);letter-spacing:.1em;color:var(--muted);margin-top:4px;">OPEN JOBS</div>
-      </div>
-      <div style="text-align:center;">
-        <div id="home-stat-producers" style="font-family:var(--fe);font-size:36px;font-weight:300;color:var(--white);">—</div>
-        <div style="font-size:11px;font-family:var(--fm);letter-spacing:.1em;color:var(--muted);margin-top:4px;">PRODUCERS</div>
-      </div>
-      <div style="text-align:center;">
-        <div id="home-stat-bids" style="font-family:var(--fe);font-size:36px;font-weight:300;color:var(--white);">—</div>
-        <div style="font-size:11px;font-family:var(--fm);letter-spacing:.1em;color:var(--muted);margin-top:4px;">BIDS PLACED</div>
-      </div>
+  <!-- Disciplines ticker -->
+  <div class="hx-marquee" aria-hidden="true">
+    <div class="hx-track">
+      <span>Pattern making</span><i>✦</i><span>Graphic design</span><i>✦</i><span>Embroidery</span><i>✦</i><span>Cut &amp; sew</span><i>✦</i><span>Screen printing</span><i>✦</i><span>Brand identity</span><i>✦</i><span>Tech packs</span><i>✦</i><span>Styling</span><i>✦</i><span>Sampling</span><i>✦</i><span>Photography</span><i>✦</i>
+      <span>Pattern making</span><i>✦</i><span>Graphic design</span><i>✦</i><span>Embroidery</span><i>✦</i><span>Cut &amp; sew</span><i>✦</i><span>Screen printing</span><i>✦</i><span>Brand identity</span><i>✦</i><span>Tech packs</span><i>✦</i><span>Styling</span><i>✦</i><span>Sampling</span><i>✦</i><span>Photography</span><i>✦</i>
     </div>
   </div>
+
+  <!-- Two sides: design + production -->
+  <section class="hx-section">
+    <div class="hx-kicker">ONE PLATFORM, TWO SIDES</div>
+    <h2 class="hx-h2">Where ideas <em>become</em> clothing.</h2>
+    <div class="hx-sides">
+      <div class="hx-side">
+        <div class="hx-side-tag">DESIGN</div>
+        <div class="hx-side-title">Create something <em>yours.</em></div>
+        <ul class="hx-list">
+          <li onclick="showPage('studio')"><b>Design Studio</b><span>Pick a garment, choose colors and fabric, upload your artwork, and request a quote.</span><i>→</i></li>
+          <li onclick="showPage('marketplace')"><b>Designs for sale</b><span>Buy patterns, tech packs and artwork from independent designers, or sell your own.</span><i>→</i></li>
+          <li onclick="requireAuthThenPost()"><b>Hire a creative</b><span>Graphic design, pattern making, styling, brand identity, photography.</span><i>→</i></li>
+        </ul>
+      </div>
+      <div class="hx-side dark">
+        <div class="hx-side-tag">PRODUCTION</div>
+        <div class="hx-side-title">Get it <em>made.</em></div>
+        <ul class="hx-list">
+          <li onclick="requireAuthThenPost()"><b>Post a job</b><span>Garment, quantity, method, timeline. Free to post.</span><i>→</i></li>
+          <li onclick="showPage('jobs')"><b>Get bids</b><span>Verified studios worldwide bid with their price and turnaround.</span><i>→</i></li>
+          <li onclick="showPage('producers')"><b>Pick &amp; produce</b><span>Accept the best bid, pay the deposit, and your producer gets to work.</span><i>→</i></li>
+        </ul>
+      </div>
+    </div>
+  </section>
 
   <!-- How it works -->
-  <div style="padding:5rem 1.5rem;max-width:1000px;margin:0 auto;">
-    <div style="font-family:var(--fm);font-size:9px;letter-spacing:.2em;color:var(--gold);text-align:center;margin-bottom:3rem;">HOW IT WORKS</div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:2rem;">
-      <div style="text-align:center;padding:2rem 1.5rem;border:1px solid var(--border2);border-radius:2px;">
-        <div style="font-family:var(--fe);font-size:48px;font-weight:300;color:var(--gold);margin-bottom:1rem;">01</div>
-        <div style="font-size:14px;font-weight:500;color:var(--white);margin-bottom:.5rem;">Post your job</div>
-        <div style="font-size:13px;color:var(--muted);line-height:1.65;">Describe what you need — garment, quantity, method, timeline. Free to post.</div>
-      </div>
-      <div style="text-align:center;padding:2rem 1.5rem;border:1px solid var(--border2);border-radius:2px;">
-        <div style="font-family:var(--fe);font-size:48px;font-weight:300;color:var(--gold);margin-bottom:1rem;">02</div>
-        <div style="font-size:14px;font-weight:500;color:var(--white);margin-bottom:.5rem;">Get bids</div>
-        <div style="font-size:13px;color:var(--muted);line-height:1.65;">Verified producers and studios bid on your job with their price and timeline.</div>
-      </div>
-      <div style="text-align:center;padding:2rem 1.5rem;border:1px solid var(--border2);border-radius:2px;">
-        <div style="font-family:var(--fe);font-size:48px;font-weight:300;color:var(--gold);margin-bottom:1rem;">03</div>
-        <div style="font-size:14px;font-weight:500;color:var(--white);margin-bottom:.5rem;">Pick &amp; produce</div>
-        <div style="font-size:13px;color:var(--muted);line-height:1.65;">Accept the best bid. Pay the deposit. Your producer gets to work.</div>
-      </div>
+  <section class="hx-section hx-steps-wrap">
+    <div class="hx-kicker">HOW IT WORKS</div>
+    <div class="hx-steps">
+      <div class="hx-step"><div class="hx-step-n">01</div><div class="hx-step-t">Dream it</div><div class="hx-step-d">Start in the Design Studio or bring your own sketch, mood board or tech pack.</div></div>
+      <div class="hx-step"><div class="hx-step-n">02</div><div class="hx-step-t">Design it</div><div class="hx-step-d">Refine it yourself or bring in a pattern maker, graphic designer or stylist.</div></div>
+      <div class="hx-step"><div class="hx-step-n">03</div><div class="hx-step-t">Post it</div><div class="hx-step-d">Share your project and get bids from verified studios.</div></div>
+      <div class="hx-step"><div class="hx-step-n">04</div><div class="hx-step-t">Wear it</div><div class="hx-step-d">Pick your producer, approve the sample, and launch your piece.</div></div>
     </div>
-  </div>
+  </section>
+
+  <!-- For designers -->
+  <section class="hx-quote">
+    <div class="hx-quote-mark">“</div>
+    <p>Every great collection starts with someone who couldn't find what they wanted, so they <em>made it.</em></p>
+    <div class="hx-quote-by">BUILT FOR PEOPLE LIKE US</div>
+  </section>
 
   <!-- CTA -->
   <div style="padding:5rem 1.5rem;text-align:center;border-top:1px solid var(--border);background:var(--bg2);">
     <div style="font-family:var(--fe);font-size:clamp(28px,4vw,48px);font-weight:300;margin-bottom:1rem;">Ready to get started?</div>
-    <div style="font-size:14px;color:var(--muted);margin-bottom:2rem;">Join creators and producers already using P.L.U.S.</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:2rem;">Join the designers, creators and producers already using P.L.U.S.</div>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
       <button onclick="requireAuthThenPost()" style="padding:14px 32px;background:var(--gold);border:none;border-radius:2px;color:#000;font-family:var(--fm);font-size:11px;letter-spacing:.14em;font-weight:700;cursor:pointer;">START YOUR FIRST PROJECT</button>
       <button onclick="openModal()" style="padding:14px 32px;background:none;border:1px solid var(--border2);border-radius:2px;color:var(--off);font-family:var(--fm);font-size:11px;letter-spacing:.12em;cursor:pointer;">CREATE ACCOUNT</button>

@@ -93,7 +93,18 @@ rep("  localStorage.setItem('plus_theme',isLight?'light':'dark');",
     "  localStorage.setItem('plus_theme_v2',isLight?'light':'dark');")
 rep('<html lang="en">', '<html lang="en" class="light">')
 
-# 8. Repairs and hardening that run after the page's own script.
+# 8. Homepage repositioned as the marketplace for fashion design AND
+#    production. The new hero and sections live in site/home.html.
+a = s.index('  <!-- Hero -->')
+b = s.index('  <!-- CTA -->')
+s = s[:a] + (root / 'site/home.html').read_text() + s[b:]
+rep('Join creators and producers already using P.L.U.S.', 'Join the designers, creators and producers already using P.L.U.S.')
+rep('<meta name="description" content="PeopleLikeUsStudios&#8482; &#8212; Custom clothing production. Hollywood, CA.">',
+    '<meta name="description" content="PeopleLikeUsStudios&#8482; &#8212; the marketplace for fashion design and production. Design your piece, hire creatives and get it made by verified studios. Hollywood, CA.">')
+rep('<title>P.L.U.S. &#8212; PeopleLikeUsStudios&#8482;</title>',
+    '<title>P.L.U.S. &#8212; Fashion design &amp; production marketplace</title>')
+
+# 9. Repairs and hardening that run after the page's own script.
 rep('</body>', '<script src="/js/site-fixes.js"></script>\n</body>')
 
 (root / 'public/index.html').write_text(s)
