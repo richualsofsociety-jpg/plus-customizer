@@ -347,3 +347,4 @@ body{font-family:var(--fb);background:var(--bg);color:var(--black);min-height:10
 /* ── EMBEDDED IN THE MAIN SITE (studio.html?embed=1) ── */
 body.embed{--rust:#C9A84C;--rust-dark:#7A6224;--rust-mid:#E2CB86;--rust-light:#F6EFD9;}
 body.embed .nav,body.embed .site-foot{display:none;}
+body.embed{--bg:#FFFFFF;--card:#FAF9F6;--gray-100:#EEECE7;}

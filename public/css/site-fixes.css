@@ -13,9 +13,17 @@ textarea.js-input{resize:vertical;min-height:80px;}
 .studio-embed-bar button.gold{background:var(--gold);border-color:var(--gold);color:#000;font-weight:700;}
 .studio-embed-title{font-family:var(--fm);font-size:10px;letter-spacing:.18em;color:var(--gold);}
 .studio-embed-title span{color:var(--off);letter-spacing:.06em;margin-left:8px;}
-#studio-frame{display:block;width:100%;height:calc(100vh - 116px);border:0;background:#E8E6E3;}
+#studio-frame{display:block;width:100%;height:calc(100vh - 116px);border:0;background:#FFFFFF;}
 @media (max-width:640px){
   .studio-embed-bar{flex-wrap:wrap;height:auto;padding:.75rem 1rem;}
   .studio-embed-title{display:none;}
   #studio-frame{height:calc(100vh - 130px);}
 }
+
+/* White theme: the garment cards had dark colours set inline by the page's script */
+html.light .pgrid{background:transparent;gap:16px;}
+html.light .pcard{background:#FFFFFF !important;border:1px solid var(--border2);border-radius:4px;transition:transform .2s,box-shadow .2s;}
+html.light .pcard:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(0,0,0,0.07);}
+html.light .pthumb{background:var(--bg3);}
+html.light #studio-frame{background:#FFFFFF;}
+#studio-grid,#studio-detail{padding-top:64px;}

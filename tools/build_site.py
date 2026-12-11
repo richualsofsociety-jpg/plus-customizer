@@ -73,7 +73,27 @@ rep('''      <button onclick="showPage('producers')" style="padding:16px 36px;''
     '''      <button onclick="showPage('studio')" style="padding:16px 36px;background:none;border:1px solid var(--gold-bd);border-radius:2px;color:var(--gold);font-family:var(--fm);font-size:12px;letter-spacing:.14em;cursor:pointer;">DESIGN YOUR PIECE</button>
       <button onclick="showPage('producers')" style="padding:16px 36px;''')
 
-# 7. Repairs and hardening that run after the page's own script.
+# 7. White by default: the site used to follow the visitor's device (often
+#    dark). Light mode is now clean white and is what everyone sees first;
+#    the moon/sun toggle still switches to the black theme. A new storage key
+#    so earlier visitors who had dark saved also start on white.
+rep('''  /* Warm ivory — luxury paper, not stark white */
+  --bg:#F7F4EE;--bg2:#FDFCF9;--bg3:#F0ECE4;--bg4:#E8E2D8;
+  --card:#FDFCF9;--card2:#F7F4EE;''',
+    '''  /* Clean white */
+  --bg:#FFFFFF;--bg2:#FFFFFF;--bg3:#F7F6F3;--bg4:#EEECE7;
+  --card:#FFFFFF;--card2:#FAF9F6;''')
+rep("html.light .nav{background:rgba(247,244,238,0.96);",
+    "html.light .nav{background:rgba(255,255,255,0.96);")
+rep('''    const saved=localStorage.getItem('plus_theme');
+    const prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const isDark=saved?saved==='dark':prefersDark;''',
+    '''    const isDark=localStorage.getItem('plus_theme_v2')==='dark';''')
+rep("  localStorage.setItem('plus_theme',isLight?'light':'dark');",
+    "  localStorage.setItem('plus_theme_v2',isLight?'light':'dark');")
+rep('<html lang="en">', '<html lang="en" class="light">')
+
+# 8. Repairs and hardening that run after the page's own script.
 rep('</body>', '<script src="/js/site-fixes.js"></script>\n</body>')
 
 (root / 'public/index.html').write_text(s)
