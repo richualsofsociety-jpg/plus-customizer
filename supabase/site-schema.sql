@@ -484,3 +484,6 @@ grant execute on function public.plus_stats() to anon, authenticated;
 do $$ begin
   alter publication supabase_realtime add table public.jobs;
 exception when others then null; end $$;
+
+-- Make the API see the new tables immediately
+notify pgrst, 'reload schema';

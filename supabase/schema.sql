@@ -171,3 +171,6 @@ create policy "artwork: owner or admin can read" on storage.objects
 --  update public.profiles set is_admin = true
 --  where id = (select id from auth.users where email = 'you@example.com');
 -- ════════════════════════════════════════════════════════════════
+
+-- Make the API see the new tables immediately
+notify pgrst, 'reload schema';
