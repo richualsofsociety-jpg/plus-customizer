@@ -14,8 +14,9 @@
   9. Find "Plus Customizer" and add it
   10. Click Save
 
-  CONTACT FORM: In the script below find submitOrder()
-  and uncomment: window.location.href='/pages/your-order-form';
+  QUOTE REQUESTS: The review step submits through Shopify's built-in
+  contact form. Each request is emailed to the store's sender email
+  (Settings → Notifications) with every design choice listed.
 {% endcomment %}
 
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
@@ -248,6 +249,9 @@ body{font-family:var(--fb);background:var(--bg);color:var(--black);min-height:10
 .btn-save:hover{background:var(--rust-dark);}
 .save-banner.saved .btn-save{background:var(--green);}
 .submit-note{font-size:11px;color:var(--gray-400);line-height:1.6;margin-bottom:1rem;padding:12px;background:var(--gray-100);border-radius:var(--r-md);}
+.order-form textarea.mfield{resize:vertical;min-height:90px;}
+.order-error{font-size:12px;color:var(--rust-dark);background:var(--rust-light);border:1px solid var(--rust-mid);border-radius:var(--r-md);padding:10px 12px;margin-bottom:10px;}
+.btn-submit:disabled{opacity:.6;cursor:wait;}
 .btn-submit{width:100%;background:var(--rust);border:none;border-radius:var(--r-md);padding:15px;font-family:var(--fd);font-size:22px;letter-spacing:.08em;color:#fff;cursor:pointer;transition:background .15s,transform .1s;}
 .btn-submit:hover{background:var(--rust-dark);}
 .review-preview-panel{border:1px solid var(--gray-200);border-radius:var(--r-lg);background:var(--gray-100);padding:1.5rem;text-align:center;}
@@ -576,8 +580,22 @@ body{font-family:var(--fb);background:var(--bg);color:var(--black);min-height:10
                 <div class="save-text" id="save-text">Save this design to your profile for easy re-ordering.</div>
                 <button class="btn-save" id="save-btn" onclick="saveDesign()">Save Design</button>
               </div>
-              <div class="submit-note">Clicking "Continue to Order Form" takes you to our questionnaire. We'll send a full quote within 24 hrs — no payment yet.</div>
-              <button class="btn-submit" onclick="submitOrder()">Continue to Order Form →</button>
+              {% form 'contact', id: 'plus-order-form', class: 'order-form' %}
+                {%- if form.posted_successfully? -%}
+                  <script>window.PLUS_ORDER_STATUS='sent';</script>
+                {%- elsif form.errors -%}
+                  <script>window.PLUS_ORDER_STATUS='error';</script>
+                  <div class="order-error">{{ form.errors | default_errors }}</div>
+                {%- endif -%}
+                <div class="sec-title" style="margin-top:1.25rem;">Your details</div>
+                <input class="mfield" type="text" name="contact[name]" id="of-name" placeholder="Your name" autocomplete="name" required>
+                <input class="mfield" type="email" name="contact[email]" id="of-email" placeholder="Email address" autocomplete="email" required>
+                <input class="mfield" type="tel" name="contact[phone]" id="of-phone" placeholder="Phone (optional)" autocomplete="tel">
+                <textarea class="mfield" name="contact[body]" id="of-notes" rows="4" placeholder="Anything else? Deadline, budget, size breakdown, reference links…"></textarea>
+                <div id="order-hidden-fields"></div>
+                <div class="submit-note">We'll review your design and email a full quote within 24 hrs — no payment yet.</div>
+                <button class="btn-submit" type="submit" id="order-submit">Send Quote Request →</button>
+              {% endform %}
             </div>
             <div class="review-preview-panel">
               <span class="rv-icon" id="rv-icon"></span>
@@ -629,8 +647,8 @@ body{font-family:var(--fb);background:var(--bg);color:var(--black);min-height:10
 <div class="screen" id="screen-success">
   <div class="success-wrap">
     <div class="success-icon">✓</div>
-    <div class="success-title">You're all set!</div>
-    <div class="success-sub">You've been redirected to our order questionnaire. Fill in the details and the P.L.U.S. team will send a full quote within 24 hours.</div>
+    <div class="success-title">Request sent!</div>
+    <div class="success-sub">Your design brief is with the P.L.U.S. team. We'll email you a full quote within 24 hours.</div>
     <div class="success-btns">
       <button class="btn-restart" onclick="restart()">Design another piece</button>
       <button class="btn-profile" onclick="renderProfile();showScreen('screen-profile')">View my designs</button>
@@ -866,7 +884,7 @@ function buildFabrics() {
   const extras=['Standard','+ $4','+ $7','+ $6'];
   state.product.fabrics.forEach((f,i)=>{
     const row=document.createElement('div');
-    row.className='fabric-row'+(i===0?' on':'');
+    row.className='fabric-row'+(f===state.fabric?' on':'');
     row.innerHTML=`<div><div class="fname">${f}</div></div><div class="fprice">${extras[i]||'+ $5'}</div>`;
     row.onclick=()=>{document.querySelectorAll('.fabric-row').forEach(r=>r.classList.remove('on'));row.classList.add('on');state.fabric=f;syncPreview();};
     fl.appendChild(row);
@@ -1129,11 +1147,89 @@ function buildReview() {
 /* ═══════════════════════════════════════
    SUBMIT
 ═══════════════════════════════════════ */
-function submitOrder() {
-  saveDesign();
-  // CHANGE THIS to your actual contact form URL:
-  // window.location.href = '/pages/your-order-form';
-  showScreen('screen-success');
+const PENDING_KEY='plus_pending_order';
+
+function orderFields() {
+  const p=state.product;
+  return [
+    ['Request type','Custom design quote'],
+    ['Garment',p.name+' ('+p.price+' base)'],
+    ['Color',state.color.name+' '+state.color.hex],
+    ['Placement',state.placement],
+    ['Front artwork',state.artwork.front||'None'],
+    ['Back artwork',state.artwork.back||'None'],
+    ['Sleeve artwork',state.artwork.sleeve||'None'],
+    ['Print method',state.printMethod],
+    ['Custom text',state.customText||'None'],
+    ['Text font / size',state.customText?state.font+' / '+state.textSize:'N/A'],
+    ['Text placement',state.customText?state.textPlacement:'N/A'],
+    ['Fabric',state.fabric],
+    ['Lining',p.hasLining?state.lining:'N/A'],
+    ['Zipper',p.hasZipper?state.zipper:'N/A'],
+    ['Pocket',p.hasZipper?state.pocket:'N/A'],
+    ['Embroidery thread',state.embroidery],
+    ['Label type',state.tag],
+    ['Size',state.size],
+    ['Quantity',String(state.qty)],
+  ];
+}
+
+function handleOrderSubmit(e) {
+  const form=e.target;
+  if(!state.product){e.preventDefault();showScreen('screen-grid');return;}
+  // Write every design choice into hidden contact[...] fields so Shopify includes them in the notification email
+  const box=document.getElementById('order-hidden-fields'); box.innerHTML='';
+  orderFields().forEach(([k,v])=>{
+    const i=document.createElement('input');
+    i.type='hidden'; i.name='contact['+k+']'; i.value=v;
+    box.appendChild(i);
+  });
+  if(currentUser)saveDesign();
+  // Keep the design so it can be restored if Shopify sends the form back with an error
+  try{sessionStorage.setItem(PENDING_KEY,JSON.stringify({
+    productId:state.product.id,color:state.color.name,placement:state.placement,artwork:state.artwork,
+    printMethod:state.printMethod,customText:state.customText,font:state.font,textSize:state.textSize,
+    textPlacement:state.textPlacement,fabric:state.fabric,lining:state.lining,zipper:state.zipper,
+    pocket:state.pocket,embroidery:state.embroidery,tag:state.tag,size:state.size,qty:state.qty,
+  }));}catch(err){}
+  const btn=document.getElementById('order-submit');
+  btn.disabled=true; btn.textContent='Sending…';
+}
+
+function restorePendingOrder() {
+  let d=null;
+  try{d=JSON.parse(sessionStorage.getItem(PENDING_KEY));}catch(e){}
+  const p=d&&products.find(x=>x.id===d.productId);
+  if(!p)return false;
+  const art={...(d.artwork||{})};
+  Object.assign(state,d,{product:p,color:colors.find(c=>c.name===d.color)||colors[0]});
+  delete state.productId;
+  startCustomizer();
+  Object.assign(state.artwork,art);
+  ['front','back','sleeve'].forEach(z=>{if(art[z]){
+    document.getElementById('upload-'+z).classList.add('has-file');
+    document.getElementById('uicon-'+z).textContent='✓';
+    document.getElementById('utext-'+z).textContent=art[z];
+  }});
+  document.getElementById('ctext').value=state.customText||'';
+  document.getElementById('cfont').value=state.font;
+  document.getElementById('csize').value=state.textSize;
+  document.getElementById('qty-val').textContent=state.qty;
+  updateArtZone();
+  goStep(6);
+  return true;
+}
+
+function initOrderForm() {
+  const form=document.getElementById('plus-order-form');
+  if(form)form.addEventListener('submit',handleOrderSubmit);
+  if(window.PLUS_ORDER_STATUS==='sent'){
+    try{sessionStorage.removeItem(PENDING_KEY);}catch(e){}
+    showScreen('screen-success');
+    document.getElementById('screen-success').scrollIntoView();
+  } else if(window.PLUS_ORDER_STATUS==='error'){
+    if(restorePendingOrder())document.getElementById('plus-order-form').scrollIntoView();
+  }
 }
 
 function restart() {
@@ -1299,656 +1395,9 @@ function deleteDesign(id) {
 ═══════════════════════════════════════ */
 renderGrid('all');
 initAuth();
+initOrderForm();
 </script>
 </div>
-
-<script>
-/* ═══════════════════════════════════════
-   DATA
-═══════════════════════════════════════ */
-const products = [
-  { id:'tshirt',     name:'T-Shirt',    cat:'tops',       icon:'👕', price:'$28', desc:'A clean, structured tee built for custom graphics. Works with screen print, DTG, or embroidery.', tags:['Screen print','Embroidery','DTG','All-over'], fabrics:['100% Cotton','Tri-blend','Heavyweight 280g','Bamboo blend'], hasLining:false, hasZipper:false },
-  { id:'hoodie',     name:'Hoodie',     cat:'outerwear',  icon:'🧥', price:'$55', desc:'Midweight pullover hoodie with double-lined hood and kangaroo pocket.', tags:['Embroidery','Screen print','Puff print'], fabrics:['French Terry','Heavyweight Fleece 400g','Cotton Blend','Recycled Poly'], hasLining:false, hasZipper:false },
-  { id:'pants',      name:'Pants',      cat:'bottoms',    icon:'👖', price:'$65', desc:'Relaxed-fit trousers with side seam and cargo pocket placement.', tags:['Embroidery','Woven label','Heat transfer'], fabrics:['Twill Cotton','Linen Blend','Nylon Ripstop','Fleece'], hasLining:false, hasZipper:true },
-  { id:'jacket',     name:'Jacket',     cat:'outerwear',  icon:'🥼', price:'$85', desc:'Structured coach jacket or bomber. Wide canvas for back graphics, chest embroidery, and custom lining.', tags:['Embroidery','Screen print','Sublimation'], fabrics:['Nylon Shell','Cotton Twill','Satin','Fleece lined'], hasLining:true, hasZipper:true },
-  { id:'sweatpants', name:'Sweatpants', cat:'bottoms',    icon:'👖', price:'$58', desc:'Heavyweight sweatpants with ribbed cuffs and waistband.', tags:['Embroidery','Screen print','Heat transfer'], fabrics:['Heavyweight Fleece','French Terry','Cotton Blend','Recycled Poly'], hasLining:false, hasZipper:false },
-  { id:'socks',      name:'Socks',      cat:'accessories',icon:'🧦', price:'$14', desc:'Mid-length custom knit socks. Full custom pattern or logo knit directly into the fabric.', tags:['Custom knit','Jacquard weave'], fabrics:['Cotton-nylon blend','Merino wool','Athletic poly'], hasLining:false, hasZipper:false },
-  { id:'hat',        name:'Hat / Cap',  cat:'accessories',icon:'🧢', price:'$22', desc:'Six-panel structured or unstructured cap with front panel embroidery and underbrim print options.', tags:['Embroidery','Woven label','Underbrim print'], fabrics:['Cotton twill','Wool blend','Mesh back','Corduroy'], hasLining:true, hasZipper:false },
-  { id:'jersey',     name:'Jersey',     cat:'tops',       icon:'👕', price:'$48', desc:'Athletic or fashion jersey with full sublimation or screen print capability.', tags:['Sublimation','Screen print','Embroidery'], fabrics:['Performance mesh','Dry-fit poly','Cotton slub','Heavy jersey'], hasLining:false, hasZipper:false },
-  { id:'bag',        name:'Bag',        cat:'accessories',icon:'👜', price:'$38', desc:'Tote, drawstring, or backpack silhouette with custom exterior print and interior lining.', tags:['Screen print','Embroidery','Woven tag'], fabrics:['Canvas 12oz','Nylon','Recycled PET','Cotton canvas'], hasLining:true, hasZipper:true },
-  { id:'shorts',     name:'Shorts',     cat:'bottoms',    icon:'🩳', price:'$42', desc:'Mid-thigh or long shorts in athletic or casual cut.', tags:['Screen print','Embroidery','Sublimation'], fabrics:['Mesh poly','Cotton Twill','Nylon','French Terry'], hasLining:false, hasZipper:false },
-];
-
-const colors = [
-  {name:'White',hex:'#FAFAF8',border:'#ccc'},{name:'Black',hex:'#111110'},{name:'Rust',hex:'#D85A30'},
-  {name:'Cobalt',hex:'#2563EB'},{name:'Forest',hex:'#1D6A4A'},{name:'Amber',hex:'#D97706'},
-  {name:'Lavender',hex:'#7C6FF7'},{name:'Rose',hex:'#E05C8A'},{name:'Slate',hex:'#6B7280'},
-  {name:'Sage',hex:'#84A87A'},{name:'Cream',hex:'#F5F0E8',border:'#ccc'},{name:'Navy',hex:'#1E3A5F'},
-];
-
-const accentColors = [
-  {name:'Black',hex:'#111110'},{name:'White',hex:'#FAFAF8',border:'#ccc'},{name:'Silver',hex:'#A8A8A8'},
-  {name:'Gold',hex:'#D4A017'},{name:'Rust',hex:'#D85A30'},{name:'Navy',hex:'#1E3A5F'},
-  {name:'Forest',hex:'#1D6A4A'},{name:'Rose',hex:'#E05C8A'},
-];
-
-const threadColors = [
-  {name:'White',hex:'#FAFAF8',border:'#ccc'},{name:'Black',hex:'#111110'},{name:'Red',hex:'#E24B4A'},
-  {name:'Gold',hex:'#D4A017'},{name:'Navy',hex:'#1E3A5F'},{name:'Royal blue',hex:'#2563EB'},
-  {name:'Forest',hex:'#1D6A4A'},{name:'Rust',hex:'#D85A30'},{name:'Pink',hex:'#E05C8A'},
-  {name:'Silver',hex:'#A8A8A8'},{name:'Cream',hex:'#F5F0E8',border:'#ccc'},{name:'Purple',hex:'#7C6FF7'},
-];
-
-const placements  = ['Front center','Back center','Left chest','Right chest','Sleeve','All over'];
-const printMethods = [
-  {name:'Screen print',sub:'Bold graphics'},
-  {name:'Embroidery',sub:'Raised texture'},
-  {name:'DTG',sub:'Photo quality'},
-  {name:'Sublimation',sub:'All-over seamless'},
-  {name:'Puff print',sub:'3D raised'},
-  {name:'Heat transfer',sub:'Versatile, fast'},
-];
-const textPlacements = ['Front','Back','Collar','Hem tag','Sleeve','Label'];
-const sizes = ['XS','S','M','L','XL','2XL','3XL','Custom'];
-const tagTypes = ['Woven neck label','Printed neck label','Hang tag','Care label only','Custom patch','No label'];
-
-const sizeCharts = {
-  default: [
-    {s:'XS',chest:'33-35',length:'27',shoulder:'16'},{s:'S',chest:'36-38',length:'28',shoulder:'17'},
-    {s:'M',chest:'39-41',length:'29',shoulder:'18'},{s:'L',chest:'42-44',length:'30',shoulder:'19'},
-    {s:'XL',chest:'45-47',length:'31',shoulder:'20'},{s:'2XL',chest:'48-50',length:'32',shoulder:'21'},
-    {s:'3XL',chest:'51-53',length:'33',shoulder:'22'},
-  ],
-};
-
-/* Garment SVG shapes */
-const garmentShapes = {
-  tee: `<path d="M40,20 L20,40 L40,50 L40,180 L160,180 L160,50 L180,40 L160,20 L130,35 Q100,45 70,35 Z" fill="FILL" stroke="STROKE" stroke-width="2"/>`,
-  hoodie: `<path d="M40,20 L10,50 L35,60 L35,180 L165,180 L165,60 L190,50 L160,20 L130,38 Q100,50 70,38 Z M75,20 Q100,10 125,20 L130,38 Q100,30 70,38 Z" fill="FILL" stroke="STROKE" stroke-width="2"/>`,
-  jacket: `<path d="M40,15 L10,45 L35,55 L35,185 L165,185 L165,55 L190,45 L160,15 L130,35 Q100,45 70,35 Z M85,15 L100,60 L115,15" fill="FILL" stroke="STROKE" stroke-width="2"/>`,
-  pants: `<path d="M50,10 L50,120 L30,200 L80,200 L100,130 L120,200 L170,200 L150,120 L150,10 Z" fill="FILL" stroke="STROKE" stroke-width="2"/>`,
-  shorts: `<path d="M50,10 L45,100 L30,140 L80,140 L100,90 L120,140 L170,140 L155,100 L150,10 Z" fill="FILL" stroke="STROKE" stroke-width="2"/>`,
-  hat: `<ellipse cx="100" cy="130" rx="80" ry="15" fill="FILL" stroke="STROKE" stroke-width="2"/><path d="M30,130 Q30,50 100,45 Q170,50 170,130" fill="FILL" stroke="STROKE" stroke-width="2"/>`,
-  sock: `<path d="M70,10 L70,120 Q70,160 110,170 Q150,175 155,145 L140,140 Q138,155 110,150 Q88,145 88,120 L88,10 Z" fill="FILL" stroke="STROKE" stroke-width="2"/>`,
-  bag: `<rect x="40" y="40" width="120" height="150" rx="8" fill="FILL" stroke="STROKE" stroke-width="2"/><path d="M70,40 Q70,15 100,15 Q130,15 130,40" fill="none" stroke="STROKE" stroke-width="2"/>`,
-  jersey: `<path d="M40,20 L15,45 L38,55 L38,180 L162,180 L162,55 L185,45 L160,20 L130,35 Q100,45 70,35 Z" fill="FILL" stroke="STROKE" stroke-width="2"/>`,
-};
-
-function getShape(id) {
-  if (id==='hoodie'||id==='sweatpants') return id==='hoodie' ? garmentShapes.hoodie : garmentShapes.pants;
-  if (id==='tshirt'||id==='jersey') return id==='jersey' ? garmentShapes.jersey : garmentShapes.tee;
-  if (id==='jacket') return garmentShapes.jacket;
-  if (id==='pants'||id==='sweatpants') return garmentShapes.pants;
-  if (id==='shorts') return garmentShapes.shorts;
-  if (id==='hat') return garmentShapes.hat;
-  if (id==='socks') return garmentShapes.sock;
-  if (id==='bag') return garmentShapes.bag;
-  return garmentShapes.tee;
-}
-
-/* ═══════════════════════════════════════
-   STATE
-═══════════════════════════════════════ */
-const state = {
-  product:null, color:colors[0], placement:placements[0],
-  artwork:{front:null,back:null,sleeve:null},
-  printMethod:printMethods[0].name,
-  customText:'', font:'bebas', textSize:'md', textPlacement:textPlacements[0],
-  fabric:'', lining:'Black', zipper:'Silver', pocket:'Match garment',
-  embroidery:'White', tag:tagTypes[0], size:'M', qty:1,
-};
-let currentStep=0, currentView='front', isSignup=false, currentUser=null;
-
-/* ═══════════════════════════════════════
-   SCREENS
-═══════════════════════════════════════ */
-function showScreen(id) {
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  window.scrollTo(0,0);
-}
-
-/* ═══════════════════════════════════════
-   GRID
-═══════════════════════════════════════ */
-function renderGrid(cat) {
-  const g = document.getElementById('pgrid');
-  g.innerHTML='';
-  products.filter(p=>cat==='all'||p.cat===cat).forEach(p=>{
-    const c=document.createElement('div');
-    c.className='pcard';
-    c.innerHTML=`<div class="pthumb"><div class="picon">${p.icon}</div><div class="povl"><div class="pcta">Customize</div></div></div>
-    <div class="pbody"><div class="pcat">${p.cat}</div><div class="pname">${p.name}</div><div class="pprice">From <strong>${p.price}</strong></div></div>`;
-    c.onclick=()=>openDetail(p);
-    g.appendChild(c);
-  });
-}
-function filterGrid(el,cat){document.querySelectorAll('.fpill').forEach(p=>p.classList.remove('on'));el.classList.add('on');renderGrid(cat);}
-
-/* ═══════════════════════════════════════
-   DETAIL
-═══════════════════════════════════════ */
-function openDetail(p) {
-  state.product=p; state.fabric=p.fabrics[0];
-  document.getElementById('d-icon').textContent=p.icon;
-  document.getElementById('d-cat').textContent=p.cat.toUpperCase();
-  document.getElementById('d-name').textContent=p.name;
-  document.getElementById('d-desc').textContent=p.desc;
-  document.getElementById('d-price').textContent=p.price;
-  document.getElementById('d-tags').innerHTML=p.tags.map(t=>`<span class="dtag">${t}</span>`).join('');
-  showScreen('screen-detail');
-}
-
-/* ═══════════════════════════════════════
-   CUSTOMIZER INIT
-═══════════════════════════════════════ */
-function startCustomizer() {
-  currentStep=0;
-  document.getElementById('c-product-tag').textContent='— '+state.product.name;
-
-  buildSwatches('swatch-grid', colors, state.color, (c)=>{state.color=c;document.getElementById('color-name').textContent=c.name;drawGarment();syncPreview();});
-  buildOptGrid('placement-grid', placements, state.placement, (v)=>{state.placement=v;syncPreview();});
-  buildOptGridObj('print-method-grid', printMethods, state.printMethod, (v)=>{state.printMethod=v;syncPreview();});
-  buildOptGrid('text-placement-grid', textPlacements, state.textPlacement, (v)=>{state.textPlacement=v;syncPreview();});
-  buildFabrics();
-  buildDetails();
-  buildSizeGrid();
-  buildSizeChart();
-  resetZoneUploads();
-  drawGarment();
-  syncPreview();
-  updateSaveBanner();
-  renderSteps();
-  showScreen('screen-customizer');
-}
-
-function buildSwatches(containerId, list, selected, onChange) {
-  const c=document.getElementById(containerId); c.innerHTML='';
-  list.forEach(item=>{
-    const s=document.createElement('div');
-    s.className='swatch'+(item.name===selected.name?' on':'');
-    s.style.background=item.hex;
-    if(item.border)s.style.border=`2px solid ${item.border}`;
-    s.title=item.name;
-    s.onclick=()=>{c.querySelectorAll('.swatch').forEach(x=>x.classList.remove('on'));s.classList.add('on');onChange(item);};
-    c.appendChild(s);
-  });
-}
-
-function buildMiniSwatches(containerId, list, selectedName, onChange, labelId) {
-  const c=document.getElementById(containerId); c.innerHTML='';
-  list.forEach(item=>{
-    const s=document.createElement('div');
-    s.className='mswatch'+(item.name===selectedName?' on':'');
-    s.style.background=item.hex;
-    if(item.border)s.style.border=`2px solid ${item.border}`;
-    s.title=item.name;
-    s.onclick=()=>{c.querySelectorAll('.mswatch').forEach(x=>x.classList.remove('on'));s.classList.add('on');document.getElementById(labelId).textContent=item.name;onChange(item.name);syncPreview();};
-    c.appendChild(s);
-  });
-}
-
-function buildOptGrid(containerId, items, selected, onChange) {
-  const c=document.getElementById(containerId); c.innerHTML='';
-  items.forEach(item=>{
-    const el=document.createElement('div');
-    el.className='opt'+(item===selected?' on':'');
-    el.innerHTML=`<div class="opt-name">${item}</div>`;
-    el.onclick=()=>{c.querySelectorAll('.opt').forEach(e=>e.classList.remove('on'));el.classList.add('on');onChange(item);};
-    c.appendChild(el);
-  });
-}
-
-function buildOptGridObj(containerId, items, selected, onChange) {
-  const c=document.getElementById(containerId); c.innerHTML='';
-  items.forEach(item=>{
-    const el=document.createElement('div');
-    el.className='opt'+(item.name===selected?' on':'');
-    el.innerHTML=`<div class="opt-name">${item.name}</div><div class="opt-sub">${item.sub}</div>`;
-    el.onclick=()=>{c.querySelectorAll('.opt').forEach(e=>e.classList.remove('on'));el.classList.add('on');onChange(item.name);};
-    c.appendChild(el);
-  });
-}
-
-function buildFabrics() {
-  const fl=document.getElementById('fabric-list'); fl.innerHTML='';
-  const extras=['Standard','+ $4','+ $7','+ $6'];
-  state.product.fabrics.forEach((f,i)=>{
-    const row=document.createElement('div');
-    row.className='fabric-row'+(i===0?' on':'');
-    row.innerHTML=`<div><div class="fname">${f}</div></div><div class="fprice">${extras[i]||'+ $5'}</div>`;
-    row.onclick=()=>{document.querySelectorAll('.fabric-row').forEach(r=>r.classList.remove('on'));row.classList.add('on');state.fabric=f;syncPreview();};
-    fl.appendChild(row);
-  });
-}
-
-function buildDetails() {
-  const p=state.product;
-  document.getElementById('section-lining').style.display=p.hasLining?'block':'none';
-  document.getElementById('section-zipper').style.display=p.hasZipper?'block':'none';
-
-  buildMiniSwatches('lining-swatches',colors,state.lining,(v)=>{state.lining=v;},'lining-name');
-  buildMiniSwatches('zipper-swatches',accentColors,state.zipper,(v)=>{state.zipper=v;},'zipper-name');
-  buildMiniSwatches('pocket-swatches',[{name:'Match garment',hex:'#888780'},...accentColors],state.pocket,(v)=>{state.pocket=v;},'pocket-name');
-  buildMiniSwatches('embroidery-swatches',threadColors,state.embroidery,(v)=>{state.embroidery=v;},'embroidery-name');
-
-  const to=document.getElementById('tag-opts'); to.innerHTML='';
-  tagTypes.forEach(t=>{
-    const el=document.createElement('div');
-    el.className='tag-opt'+(t===state.tag?' on':'');
-    el.textContent=t;
-    el.onclick=()=>{to.querySelectorAll('.tag-opt').forEach(e=>e.classList.remove('on'));el.classList.add('on');state.tag=t;document.getElementById('tag-name').textContent=t;syncPreview();};
-    to.appendChild(el);
-  });
-}
-
-function buildSizeGrid() {
-  const sg=document.getElementById('size-grid'); sg.innerHTML='';
-  sizes.forEach(s=>{
-    const el=document.createElement('div');
-    el.className='sz'+(s===state.size?' on':'');
-    el.textContent=s;
-    el.onclick=()=>{sg.querySelectorAll('.sz').forEach(e=>e.classList.remove('on'));el.classList.add('on');state.size=s;syncPreview();};
-    sg.appendChild(el);
-  });
-}
-
-function buildSizeChart() {
-  const tbody=document.getElementById('size-chart-body'); tbody.innerHTML='';
-  sizeCharts.default.forEach(row=>{
-    const tr=document.createElement('tr');
-    tr.innerHTML=`<td>${row.s}</td><td>${row.chest}</td><td>${row.length}</td><td>${row.shoulder}</td>`;
-    tbody.appendChild(tr);
-  });
-}
-
-function toggleSizeChart() {
-  const t=document.getElementById('size-chart');
-  t.classList.toggle('open');
-  document.querySelector('.size-chart-toggle').textContent=t.classList.contains('open')?'Hide size chart ↑':'View size chart ↓';
-}
-
-function resetZoneUploads() {
-  ['front','back','sleeve'].forEach(z=>{
-    state.artwork[z]=null;
-    const zone=document.getElementById('upload-'+z);
-    if(zone){zone.classList.remove('has-file');document.getElementById('uicon-'+z).textContent='↑';document.getElementById('utext-'+z).textContent='Drop files here or click to browse';}
-  });
-  updateArtZone();
-}
-
-/* ═══════════════════════════════════════
-   ZONES & UPLOAD
-═══════════════════════════════════════ */
-function switchZone(el, zone) {
-  document.querySelectorAll('.ztab').forEach(t=>t.classList.remove('on'));
-  el.classList.add('on');
-  document.querySelectorAll('.zone-panel').forEach(p=>p.classList.remove('active'));
-  document.getElementById('zone-'+zone).classList.add('active');
-  setView(null, zone);
-}
-
-function setView(el, view) {
-  currentView=view;
-  if(el){document.querySelectorAll('.zvtab').forEach(t=>t.classList.remove('on'));el.classList.add('on');}
-  updateArtZone();
-  drawGarment();
-}
-
-function fakeUpload(zone) {
-  const files=['brand_logo_final.svg','custom_graphic_v2.png','artwork_print_ready.ai','logo_white.svg'];
-  const picked=files[Math.floor(Math.random()*files.length)];
-  state.artwork[zone]=picked;
-  const upload=document.getElementById('upload-'+zone);
-  upload.classList.add('has-file');
-  document.getElementById('uicon-'+zone).textContent='✓';
-  document.getElementById('utext-'+zone).textContent=picked;
-  updateArtZone();
-  syncPreview();
-}
-
-function updateArtZone() {
-  const az=document.getElementById('art-zone-front');
-  if(!az)return;
-  const hasArt=!!state.artwork[currentView];
-  az.classList.toggle('has-art',hasArt);
-  az.innerHTML=`<div class="art-zone-label">${hasArt?'✓ '+state.artwork[currentView]:currentView+' artwork\n(drag to reposition)'}</div>`;
-  makeDraggable(az);
-}
-
-/* ═══════════════════════════════════════
-   DRAG & DROP ARTWORK POSITIONING
-═══════════════════════════════════════ */
-function makeDraggable(el) {
-  let startX,startY,startL,startT;
-  el.onmousedown=function(e){
-    e.preventDefault();
-    const parent=el.parentElement.getBoundingClientRect();
-    startX=e.clientX; startY=e.clientY;
-    startL=el.offsetLeft; startT=el.offsetTop;
-    document.onmousemove=function(e){
-      const dx=e.clientX-startX, dy=e.clientY-startY;
-      const newL=Math.max(0,Math.min(startL+dx, parent.width-el.offsetWidth));
-      const newT=Math.max(0,Math.min(startT+dy, parent.height-el.offsetHeight));
-      el.style.left=(newL/parent.width*100)+'%';
-      el.style.top=(newT/parent.height*100)+'%';
-    };
-    document.onmouseup=function(){document.onmousemove=null;document.onmouseup=null;};
-  };
-  // Touch support
-  el.ontouchstart=function(e){
-    const t=e.touches[0];
-    const parent=el.parentElement.getBoundingClientRect();
-    startX=t.clientX; startY=t.clientY; startL=el.offsetLeft; startT=el.offsetTop;
-    el.ontouchmove=function(e){
-      e.preventDefault();
-      const tc=e.touches[0];
-      const dx=tc.clientX-startX, dy=tc.clientY-startY;
-      const newL=Math.max(0,Math.min(startL+dx,parent.width-el.offsetWidth));
-      const newT=Math.max(0,Math.min(startT+dy,parent.height-el.offsetHeight));
-      el.style.left=(newL/parent.width*100)+'%';
-      el.style.top=(newT/parent.height*100)+'%';
-    };
-    el.ontouchend=function(){el.ontouchmove=null;};
-  };
-}
-
-/* ═══════════════════════════════════════
-   GARMENT SVG MOCKUP
-═══════════════════════════════════════ */
-function drawGarment() {
-  if(!state.product)return;
-  const svg=document.getElementById('garment-svg');
-  const fillColor=state.color.hex;
-  const strokeColor=state.color.name==='White'||state.color.name==='Cream'?'#CCCCCC':'rgba(0,0,0,0.15)';
-  let shape=getShape(state.product.id);
-  shape=shape.replace(/FILL/g,fillColor).replace(/STROKE/g,strokeColor);
-
-  let extras='';
-  // Add zipper line for jacket
-  if(state.product.id==='jacket'){
-    extras+=`<line x1="100" y1="15" x2="100" y2="185" stroke="${accentColors.find(c=>c.name===state.zipper)?.hex||'#A8A8A8'}" stroke-width="2" stroke-dasharray="4,3"/>`;
-  }
-  // Lining hint for hat/jacket/bag
-  if(state.product.hasLining){
-    const lc=colors.find(c=>c.name===state.lining);
-    if(lc)extras+=`<text x="100" y="205" text-anchor="middle" font-size="9" fill="${lc.hex==='#FAFAF8'?'#aaa':lc.hex}" font-family="sans-serif">lining: ${state.lining}</text>`;
-  }
-  // Front/back label
-  const viewLabel=currentView.toUpperCase();
-  extras+=`<text x="100" y="16" text-anchor="middle" font-size="9" fill="rgba(0,0,0,0.3)" font-family="sans-serif">${viewLabel}</text>`;
-  // Artwork marker
-  if(state.artwork[currentView]){
-    extras+=`<rect x="70" y="75" width="60" height="45" rx="4" fill="rgba(29,158,117,0.15)" stroke="rgba(29,158,117,0.5)" stroke-width="1.5" stroke-dasharray="4,3"/>
-    <text x="100" y="101" text-anchor="middle" font-size="8" fill="#0F6E56" font-family="sans-serif">artwork ✓</text>`;
-  }
-  svg.innerHTML=shape+extras;
-}
-
-/* ═══════════════════════════════════════
-   TEXT PREVIEW
-═══════════════════════════════════════ */
-function updateText() {
-  state.customText=document.getElementById('ctext').value;
-  state.font=document.getElementById('cfont').value;
-  state.textSize=document.getElementById('csize').value;
-  syncPreview();
-}
-
-/* ═══════════════════════════════════════
-   QTY
-═══════════════════════════════════════ */
-function changeQty(d) {
-  state.qty=Math.max(1,state.qty+d);
-  document.getElementById('qty-val').textContent=state.qty;
-  syncPreview();
-}
-
-/* ═══════════════════════════════════════
-   PREVIEW SUMMARY
-═══════════════════════════════════════ */
-function syncPreview() {
-  if(!state.product)return;
-  drawGarment();
-  const artSummary=[
-    state.artwork.front?'Front: ✓':'',
-    state.artwork.back?'Back: ✓':'',
-    state.artwork.sleeve?'Sleeve: ✓':'',
-  ].filter(Boolean).join(' · ')||'None yet';
-
-  const rows=[
-    ['Garment',state.product.name],
-    ['Color',state.color.name],
-    ['Placement',state.placement],
-    ['Artwork',artSummary],
-    ['Method',state.printMethod],
-    ['Fabric',state.fabric],
-    ['Thread',state.embroidery],
-    ['Label',state.tag],
-    ['Size / Qty',state.size+' · '+state.qty+'u'],
-  ];
-  document.getElementById('preview-summary').innerHTML=rows.map(([k,v])=>
-    `<div class="psum-row"><span class="psum-key">${k}</span><span class="psum-val">${v}</span></div>`
-  ).join('');
-}
-
-/* ═══════════════════════════════════════
-   STEPS
-═══════════════════════════════════════ */
-function renderSteps() {
-  document.querySelectorAll('.sbtn').forEach((btn,i)=>{
-    btn.classList.remove('active','done');
-    if(i===currentStep)btn.classList.add('active');
-    else if(i<currentStep)btn.classList.add('done');
-  });
-  document.querySelectorAll('.step-panel').forEach((p,i)=>p.classList.toggle('active',i===currentStep));
-  window.scrollTo(0,0);
-}
-
-function goStep(n) {
-  currentStep=n;
-  if(n===6)buildReview();
-  renderSteps();
-  syncPreview();
-}
-
-/* ═══════════════════════════════════════
-   REVIEW
-═══════════════════════════════════════ */
-function buildReview() {
-  const artSummary=[
-    state.artwork.front?'✓ '+state.artwork.front:'None',
-  ].join('');
-  document.getElementById('rv-garment').textContent=state.product.name;
-  document.getElementById('rv-color').textContent=state.color.name;
-  document.getElementById('rv-placement').textContent=state.placement;
-  document.getElementById('rv-front').textContent=state.artwork.front||'None';
-  document.getElementById('rv-back').textContent=state.artwork.back||'None';
-  document.getElementById('rv-method').textContent=state.printMethod;
-  document.getElementById('rv-text').textContent=state.customText||'None';
-  document.getElementById('rv-fabric').textContent=state.fabric;
-  document.getElementById('rv-lining').textContent=state.product.hasLining?state.lining:'N/A';
-  document.getElementById('rv-emb').textContent=state.embroidery;
-  document.getElementById('rv-tag').textContent=state.tag;
-  document.getElementById('rv-size').textContent=state.size+' · '+state.qty+' unit'+(state.qty>1?'s':'');
-  document.getElementById('rv-icon').textContent=state.product.icon;
-  updateSaveBanner();
-}
-
-/* ═══════════════════════════════════════
-   SUBMIT
-═══════════════════════════════════════ */
-function submitOrder() {
-  saveDesign();
-  // CHANGE THIS to your actual contact form URL:
-  // window.location.href = '/pages/your-order-form';
-  showScreen('screen-success');
-}
-
-function restart() {
-  Object.assign(state,{product:null,color:colors[0],placement:placements[0],artwork:{front:null,back:null,sleeve:null},printMethod:printMethods[0].name,customText:'',font:'bebas',textSize:'md',textPlacement:textPlacements[0],fabric:'',lining:'Black',zipper:'Silver',pocket:'Match garment',embroidery:'White',tag:tagTypes[0],size:'M',qty:1});
-  showScreen('screen-grid');
-}
-
-/* ═══════════════════════════════════════
-   AUTH
-═══════════════════════════════════════ */
-function initAuth() {
-  try{const s=localStorage.getItem('plus_user');if(s){currentUser=JSON.parse(s);updateNavAuth();}}catch(e){}
-}
-function updateNavAuth() {
-  const btn=document.getElementById('nav-acct');
-  document.getElementById('nav-acct-label').textContent=currentUser?currentUser.name.split(' ')[0]:'Sign in';
-  document.getElementById('nav-acct-icon').textContent=currentUser?'●':'○';
-  btn.classList.toggle('on',!!currentUser);
-}
-function handleAccountNav() {
-  if(currentUser){renderProfile();showScreen('screen-profile');}else{openLoginModal();}
-}
-function openLoginModal() {
-  isSignup=false;
-  document.getElementById('login-modal').classList.add('open');
-  document.getElementById('m-title').textContent='Sign in';
-  document.getElementById('m-sub').textContent='Sign in to save your designs and re-order anytime.';
-  document.getElementById('m-submit').textContent='Sign in';
-  document.getElementById('m-toggle').textContent="Don't have an account? Sign up";
-  document.getElementById('m-name').style.display='none';
-}
-function closeLoginModal(){document.getElementById('login-modal').classList.remove('open');}
-function toggleAuth() {
-  isSignup=!isSignup;
-  document.getElementById('m-title').textContent=isSignup?'Create account':'Sign in';
-  document.getElementById('m-sub').textContent=isSignup?'Join P.L.U.S. to save designs and re-order with one click.':'Sign in to save your designs and re-order anytime.';
-  document.getElementById('m-submit').textContent=isSignup?'Create account':'Sign in';
-  document.getElementById('m-toggle').textContent=isSignup?'Already have an account? Sign in':"Don't have an account? Sign up";
-  document.getElementById('m-name').style.display=isSignup?'block':'none';
-}
-function handleLogin() {
-  const email=document.getElementById('m-email').value.trim();
-  const pass=document.getElementById('m-pass').value.trim();
-  if(!email||!pass){alert('Please enter your email and password.');return;}
-  const name=isSignup?(document.getElementById('m-name').value.trim()||email.split('@')[0]):email.split('@')[0];
-  try{const ex=localStorage.getItem('plus_user');const prev=ex?JSON.parse(ex):null;
-  currentUser={name,email,designs:prev&&prev.email===email?prev.designs||[]:[]};
-  localStorage.setItem('plus_user',JSON.stringify(currentUser));}catch(e){currentUser={name,email,designs:[]};}
-  updateNavAuth();closeLoginModal();updateSaveBanner();
-}
-function signOut(){currentUser=null;try{localStorage.removeItem('plus_user');}catch(e){}updateNavAuth();showScreen('screen-grid');}
-
-/* ═══════════════════════════════════════
-   SAVE DESIGN
-═══════════════════════════════════════ */
-function updateSaveBanner() {
-  const banner=document.getElementById('save-banner');
-  if(!banner)return;
-  if(!currentUser){
-    banner.classList.remove('saved');
-    document.getElementById('save-text').textContent='Sign in to save this design for easy re-ordering.';
-    document.getElementById('save-btn').textContent='Sign in to save';
-    document.getElementById('save-btn').onclick=openLoginModal;
-  } else {
-    banner.classList.remove('saved');
-    document.getElementById('save-text').textContent='Save this design to your profile for easy re-ordering.';
-    document.getElementById('save-btn').textContent='Save Design';
-    document.getElementById('save-btn').onclick=saveDesign;
-  }
-}
-function saveDesign() {
-  if(!currentUser){openLoginModal();return;}
-  const design={
-    id:'d_'+Date.now(),
-    savedAt:new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),
-    product:state.product.name,productIcon:state.product.icon,
-    color:state.color.name,colorHex:state.color.hex,
-    placement:state.placement,artwork:state.artwork.front,printMethod:state.printMethod,
-    customText:state.customText,fabric:state.fabric,embroidery:state.embroidery,
-    tag:state.tag,size:state.size,qty:state.qty,
-  };
-  currentUser.designs=currentUser.designs||[];
-  currentUser.designs.unshift(design);
-  try{localStorage.setItem('plus_user',JSON.stringify(currentUser));}catch(e){}
-  const banner=document.getElementById('save-banner');
-  if(banner){
-    banner.classList.add('saved');
-    document.getElementById('save-text').textContent='✓ Design saved to your profile!';
-    document.getElementById('save-btn').textContent='View profile';
-    document.getElementById('save-btn').onclick=()=>{renderProfile();showScreen('screen-profile');};
-  }
-}
-
-/* ═══════════════════════════════════════
-   PROFILE
-═══════════════════════════════════════ */
-function renderProfile() {
-  if(!currentUser){openLoginModal();return;}
-  document.getElementById('profile-name').textContent=currentUser.name.split(' ')[0];
-  const container=document.getElementById('designs-container');
-  const designs=currentUser.designs||[];
-  if(!designs.length){
-    container.innerHTML=`<div class="empty-state"><div style="font-size:48px;margin-bottom:1rem;">✦</div><div class="empty-title">No saved designs yet</div><div class="empty-sub">Customize a piece and save it here.</div><button class="btn-new" onclick="showScreen('screen-grid')">Browse products</button></div>`;
-    return;
-  }
-  container.innerHTML=`<div class="dgrid">${designs.map(d=>`
-    <div class="dcard">
-      <div class="dthumb" style="${d.colorHex&&d.colorHex!=='#E8E6E3'?'background:'+d.colorHex+'22;':''}">
-        <span style="font-size:52px;">${d.productIcon}</span>
-        <div class="ddate">${d.savedAt}</div>
-      </div>
-      <div class="dbody">
-        <div class="dname">${d.product} — ${d.color}</div>
-        <div class="dmeta">${d.fabric} · ${d.printMethod}<br>${d.placement}${d.customText?' · "'+d.customText+'"':''}</div>
-        <div class="dactions">
-          <button class="da p" onclick="reorderDesign('${d.id}')">Re-order</button>
-          <button class="da" onclick="reorderDesign('${d.id}')">Edit</button>
-          <button class="da" onclick="shareDesign('${d.id}')">Share</button>
-          <button class="da" onclick="deleteDesign('${d.id}')" style="color:var(--gray-400);">✕</button>
-        </div>
-      </div>
-    </div>`).join('')}</div>
-    <div style="margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--gray-200);display:flex;justify-content:flex-end;">
-      <button onclick="signOut()" style="background:none;border:none;font-family:var(--fb);font-size:12px;color:var(--gray-400);cursor:pointer;">Sign out</button>
-    </div>`;
-}
-
-function reorderDesign(id) {
-  const d=(currentUser.designs||[]).find(x=>x.id===id);
-  if(!d)return;
-  const prod=products.find(p=>p.name===d.product);
-  if(!prod)return;
-  openDetail(prod);
-  setTimeout(()=>{
-    state.color=colors.find(c=>c.name===d.color)||colors[0];
-    state.placement=d.placement;
-    state.printMethod=d.printMethod;
-    state.customText=d.customText;
-    state.fabric=d.fabric;
-    state.size=d.size;
-    state.qty=d.qty;
-    startCustomizer();
-  },100);
-}
-function shareDesign(id) {
-  const d=(currentUser.designs||[]).find(x=>x.id===id);
-  if(!d)return;
-  const txt=`Custom ${d.product} from PeopleLikeUsStudios™\nColor: ${d.color} · ${d.fabric} · ${d.printMethod}\npeoplelikeusstudios.com`;
-  navigator.clipboard.writeText(txt).catch(()=>{});
-  const toast=document.getElementById('toast');
-  toast.classList.add('show');
-  setTimeout(()=>toast.classList.remove('show'),2500);
-}
-function deleteDesign(id) {
-  if(!currentUser)return;
-  currentUser.designs=(currentUser.designs||[]).filter(d=>d.id!==id);
-  try{localStorage.setItem('plus_user',JSON.stringify(currentUser));}catch(e){}
-  renderProfile();
-}
-
-/* ═══════════════════════════════════════
-   INIT
-═══════════════════════════════════════ */
-renderGrid('all');
-initAuth();
-</script>
 
 {% schema %}
 {
