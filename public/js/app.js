@@ -72,6 +72,12 @@ function showScreen(id) {
   window.scrollTo(0, 0);
 }
 
+/* Realistic garment mockup (mockups.js), falling back to the emoji icon */
+function mockupHTML(p, opts) {
+  if (!window.PLUSMockup) return `<span class="picon">${p.icon}</span>`;
+  return PLUSMockup.svg(p.id, Object.assign({label: p.name}, PLUSMockup.looks[p.id] || {}, opts || {}));
+}
+
 function renderGrid(cat) {
   const g = $('pgrid');
   g.innerHTML = '';
@@ -79,7 +85,7 @@ function renderGrid(cat) {
     const c = document.createElement('div');
     c.className = 'pcard';
     c.tabIndex = 0;
-    c.innerHTML = `<div class="pthumb"><span class="picon">${p.icon}</span><div class="povl"><span class="pcta">Customize</span></div></div>
+    c.innerHTML = `<div class="pthumb"><div class="pmock">${mockupHTML(p)}</div><div class="povl"><span class="pcta">Customize</span></div></div>
       <div class="pbody"><div class="pcat">${esc(p.cat)}</div><div class="pname">${esc(p.name)}</div><div class="pprice">From <strong>${esc(p.price)}</strong></div></div>`;
     c.onclick = () => openDetail(p);
     c.onkeydown = e => { if (e.key === 'Enter') openDetail(p); };
@@ -96,7 +102,7 @@ function openDetail(p) {
   if (state.product !== p) { Object.assign(state, freshState()); clearUploads(); }
   state.product = p;
   if (!p.fabrics.includes(state.fabric)) state.fabric = p.fabrics[0];
-  $('d-icon').textContent = p.icon;
+  $('d-icon').innerHTML = mockupHTML(p);
   $('d-cat').textContent = p.cat.toUpperCase();
   $('d-name').textContent = p.name;
   $('d-desc').textContent = p.desc;
@@ -413,24 +419,31 @@ function makeDraggable(el) {
 function drawGarment() {
   if (!state.product) return;
   const svg = $('garment-svg');
-  const strokeColor = state.color.name === 'White' || state.color.name === 'Cream' ? '#CCCCCC' : 'rgba(0,0,0,0.15)';
-  let shape = getShape(state.product.id).replace(/FILL/g, state.color.hex).replace(/STROKE/g, strokeColor);
   let extras = '';
-  if (state.product.id === 'jacket') {
+  const zip = state.product.hasZipper ? (accentColors.find(c => c.name === state.zipper) || {}).hex : null;
+  if (!window.PLUSMockup && state.product.id === 'jacket') {
     extras += `<line x1="100" y1="15" x2="100" y2="185" stroke="${(accentColors.find(c => c.name === state.zipper) || {}).hex || '#A8A8A8'}" stroke-width="2" stroke-dasharray="4,3"/>`;
   }
   if (state.product.hasLining) {
     const lc = colors.find(c => c.name === state.lining);
     if (lc) extras += `<text x="100" y="205" text-anchor="middle" font-size="9" fill="${lc.hex === '#FAFAF8' ? '#aaa' : lc.hex}" font-family="sans-serif">lining: ${esc(state.lining)}</text>`;
   }
-  extras += `<text x="100" y="16" text-anchor="middle" font-size="9" fill="rgba(0,0,0,0.3)" font-family="sans-serif">${currentView.toUpperCase()}</text>`;
+  if (!window.PLUSMockup) extras += `<text x="100" y="16" text-anchor="middle" font-size="9" fill="rgba(0,0,0,0.3)" font-family="sans-serif">${currentView.toUpperCase()}</text>`;
+  let printed = '';
   if (state.customText && state.textPlacement.toLowerCase() === currentView) {
     const fam = {bebas: 'Bebas Neue, sans-serif', dm: 'DM Sans, sans-serif', serif: 'Georgia, serif', mono: 'monospace'}[state.font];
     const fs = {sm: 8, md: 12, lg: 17}[state.textSize];
     const ink = state.color.name === 'White' || state.color.name === 'Cream' ? '#111110' : '#FAFAF8';
-    extras += `<text x="100" y="150" text-anchor="middle" font-size="${fs}" fill="${ink}" font-family="${fam}">${esc(state.customText)}</text>`;
+    printed = `<text x="100" y="150" text-anchor="middle" font-size="${fs}" fill="${ink}" font-family="${fam}">${esc(state.customText)}</text>`;
   }
-  svg.innerHTML = shape + extras;
+  if (window.PLUSMockup) {
+    // the text is printed into the fabric, under the folds and shading
+    svg.innerHTML = PLUSMockup.inner(state.product.id, {color: state.color.hex, view: currentView, zip, after: printed}) + extras;
+    return;
+  }
+  const strokeColor = state.color.name === 'White' || state.color.name === 'Cream' ? '#CCCCCC' : 'rgba(0,0,0,0.15)';
+  const shape = getShape(state.product.id).replace(/FILL/g, state.color.hex).replace(/STROKE/g, strokeColor);
+  svg.innerHTML = shape + extras + printed;
 }
 
 /* ═══════════════════════════════════════

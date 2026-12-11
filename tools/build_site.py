@@ -108,7 +108,7 @@ rep('<title>P.L.U.S. &#8212; PeopleLikeUsStudios&#8482;</title>',
 rep('family=DM+Mono:wght@400;500&display=swap', 'family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap')
 
 # 10. Repairs and hardening that run after the page's own script.
-rep('</body>', '<script src="/js/site-fixes.js"></script>\n</body>')
+rep('</body>', '<script src="/js/mockups.js"></script>\n<script src="/js/site-fixes.js"></script>\n</body>')
 
 (root / 'public/index.html').write_text(s)
 print('wrote public/index.html', len(s), 'bytes')

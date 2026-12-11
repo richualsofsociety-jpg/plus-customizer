@@ -361,6 +361,44 @@
     });
   };
 
+  /* ────────────────────────────────────────────────────────────────
+     6. Realistic garment mockups (mockups.js) in the shop grid,
+        the product page and the homepage lineup
+  ──────────────────────────────────────────────────────────────── */
+  function mock(p) {
+    if (!window.PLUSMockup) return '<div class="picon">' + p.icon + '</div>';
+    return PLUSMockup.svg(p.id, Object.assign({ label: p.name }, PLUSMockup.looks[p.id] || {}));
+  }
+  if (typeof products !== 'undefined') {
+    window.renderGrid = function (cat) {
+      var g = document.getElementById('pgrid'); if (!g) return; g.innerHTML = '';
+      products.filter(function (p) { return cat === 'all' || p.cat === cat; }).forEach(function (p) {
+        var c = document.createElement('div'); c.className = 'pcard';
+        c.innerHTML = '<div class="pthumb"><div class="pmock">' + mock(p) + '</div><div class="povl"><div class="pcta">Customize</div></div></div>' +
+          '<div class="pbody"><div class="pcat">' + p.cat + '</div><div class="pname">' + p.name + '</div><div class="pprice">From <strong>' + p.price + '</strong></div></div>';
+        c.onclick = function () { openDetail(p); }; g.appendChild(c);
+      });
+    };
+    var _openDetail = window.openDetail;
+    window.openDetail = function (p) {
+      _openDetail(p);
+      var d = document.getElementById('d-icon'); if (d) d.innerHTML = mock(p);
+    };
+    var lineup = document.getElementById('hx-lineup');
+    if (lineup) {
+      lineup.innerHTML = ['tshirt', 'hoodie', 'jacket', 'hat', 'bag', 'dress'].map(function (id, i) {
+        var p = products.find(function (x) { return x.id === id; });
+        return p ? '<div class="hx-tile" data-id="' + id + '"><span class="hx-tile-sku">SKU_0' + (i + 1) + '</span><span class="hx-tile-go">DESIGN →</span>' +
+          '<div class="hx-tile-img">' + mock(p) + '</div><div class="hx-tile-meta"><span>' + p.name + '</span><span>FROM ' + p.price + '</span></div></div>' : '';
+      }).join('');
+      lineup.onclick = function (e) {
+        var t = e.target.closest('.hx-tile'); if (!t) return;
+        var p = products.find(function (x) { return x.id === t.dataset.id; }); if (p) openDetail(p);
+      };
+    }
+    if (document.getElementById('pgrid')) renderGrid('all');
+  }
+
   /* ── start ── */
   updateNav();
   syncSession();

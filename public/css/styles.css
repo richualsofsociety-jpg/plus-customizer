@@ -370,3 +370,9 @@ body.embed .swatch{outline-offset:3px;}
 body.embed .opt.on .opt-name,body.embed .fabric-row.on .fname,body.embed .fabric-row.on .fprice{color:#F4F2EE;}body.embed .fabric-row.on .fdesc{color:#999;}
 body.embed .sbtn.active .snum{background:#F4F2EE;color:#111;}
 body.embed .art-zone{background:rgba(17,17,17,0.04) !important;border-color:#7D7B77 !important;}body.embed .art-zone-label{color:#3A3936 !important;}
+
+/* Realistic garment mockups */
+.pmock{width:78%;height:82%;transition:transform .35s ease;}
+.pcard:hover .pmock{transform:scale(1.05) translateY(-2px);}
+.detail-img svg{width:78%;height:82%;}
+#garment-svg{overflow:visible;}

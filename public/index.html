@@ -1168,6 +1168,16 @@ html:not(.light) .mcanvas{background:#1A1917;background-image:linear-gradient(rg
     </div>
   </section>
 
+  <!-- Garment lineup -->
+  <section class="hx-section hx-line-wrap">
+    <div class="hx-kicker">// 03 — FRESH OFF THE LINE</div>
+    <div class="hx-line-head">
+      <h2 class="hx-h2">Pick a blank. <em>Make it yours.</em></h2>
+      <button class="hx-btn ghost" onclick="showPage('studio')">ALL 13 GARMENTS →</button>
+    </div>
+    <div class="hx-line" id="hx-lineup"></div>
+  </section>
+
   <!-- Manifesto -->
   <section class="hx-quote">
     <div class="hx-term-bar"><span></span><span></span><span></span><b>plus://manifesto.txt</b></div>
@@ -8469,6 +8479,7 @@ async function submitBid(){
   setTimeout(function(){ try{ loadJobsBoard(); }catch(e){} }, 600);
 }
 </script>
+<script src="/js/mockups.js"></script>
 <script src="/js/site-fixes.js"></script>
 </body>
 </html>
