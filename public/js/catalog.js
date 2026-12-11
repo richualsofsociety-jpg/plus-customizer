@@ -13,6 +13,9 @@ const products = [
   { id:'jersey',     name:'Jersey',     cat:'tops',       icon:'👕', price:'$48', desc:'Athletic or fashion jersey with full sublimation or screen print capability.', tags:['Sublimation','Screen print','Embroidery'], fabrics:['Performance mesh','Dry-fit poly','Cotton slub','Heavy jersey'], hasLining:false, hasZipper:false },
   { id:'bag',        name:'Bag',        cat:'accessories',icon:'👜', price:'$38', desc:'Tote, drawstring, or backpack silhouette with custom exterior print and interior lining.', tags:['Screen print','Embroidery','Woven tag'], fabrics:['Canvas 12oz','Nylon','Recycled PET','Cotton canvas'], hasLining:true, hasZipper:true },
   { id:'shorts',     name:'Shorts',     cat:'bottoms',    icon:'🩳', price:'$42', desc:'Mid-thigh or long shorts in athletic or casual cut.', tags:['Screen print','Embroidery','Sublimation'], fabrics:['Mesh poly','Cotton Twill','Nylon','French Terry'], hasLining:false, hasZipper:false },
+  { id:'dress',      name:'Dress',      cat:'formalwear', icon:'👗', price:'$120', desc:'Floor-length or midi custom dress. Structured bodice, custom silhouette, and hand-selected fabric.', tags:['Cut & Sew','Custom lining','Embroidery'], fabrics:['Silk Charmeuse','Duchess Satin','Crepe','Linen'], hasLining:true, hasZipper:true },
+  { id:'blazer',     name:'Blazer',     cat:'formalwear', icon:'🧥', price:'$95',  desc:'Tailored single or double-breasted blazer. Structured shoulder, custom lining, and bespoke button placement.', tags:['Cut & Sew','Embroidery','Custom lining'], fabrics:['Wool Blend','Linen','Velvet','Cotton Twill'], hasLining:true, hasZipper:false },
+  { id:'skirt',      name:'Skirt',      cat:'formalwear', icon:'👗', price:'$68',  desc:'Midi or maxi skirt in your choice of silhouette — A-line, column, or draped. Custom waistband and lining.', tags:['Cut & Sew','Custom lining','Woven label'], fabrics:['Satin','Wool Blend','Linen','Denim 12oz'], hasLining:true, hasZipper:true },
 ];
 
 const colors = [
@@ -67,6 +70,9 @@ const garmentShapes = {
   hat: `<ellipse cx="100" cy="130" rx="80" ry="15" fill="FILL" stroke="STROKE" stroke-width="2"/><path d="M30,130 Q30,50 100,45 Q170,50 170,130" fill="FILL" stroke="STROKE" stroke-width="2"/>`,
   sock: `<path d="M70,10 L70,120 Q70,160 110,170 Q150,175 155,145 L140,140 Q138,155 110,150 Q88,145 88,120 L88,10 Z" fill="FILL" stroke="STROKE" stroke-width="2"/>`,
   bag: `<rect x="40" y="40" width="120" height="150" rx="8" fill="FILL" stroke="STROKE" stroke-width="2"/><path d="M70,40 Q70,15 100,15 Q130,15 130,40" fill="none" stroke="STROKE" stroke-width="2"/>`,
+  dress: `<path d="M75,15 L60,25 L68,70 L40,195 L160,195 L132,70 L140,25 L125,15 Q100,35 75,15 Z" fill="FILL" stroke="STROKE" stroke-width="2"/>`,
+  blazer: `<path d="M40,15 L10,45 L35,55 L35,185 L165,185 L165,55 L190,45 L160,15 L130,30 L100,110 L70,30 Z M100,110 L100,185" fill="FILL" stroke="STROKE" stroke-width="2"/>`,
+  skirt: `<path d="M65,20 L135,20 L135,35 L170,190 L30,190 L65,35 Z" fill="FILL" stroke="STROKE" stroke-width="2"/>`,
   jersey: `<path d="M40,20 L15,45 L38,55 L38,180 L162,180 L162,55 L185,45 L160,20 L130,35 Q100,45 70,35 Z" fill="FILL" stroke="STROKE" stroke-width="2"/>`,
 };
 
@@ -79,5 +85,6 @@ function getShape(id) {
   if (id==='hat') return garmentShapes.hat;
   if (id==='socks') return garmentShapes.sock;
   if (id==='bag') return garmentShapes.bag;
+  if (garmentShapes[id]) return garmentShapes[id];
   return garmentShapes.tee;
 }

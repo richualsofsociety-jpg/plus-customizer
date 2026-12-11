@@ -1,0 +1,21 @@
+/* Styles the original page referenced but never defined, plus the embedded studio. */
+
+/* Form fields used by the producer application, job post and bid forms */
+.js-label{display:block;font-family:var(--fm);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.js-input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:2px;color:var(--white);font-family:inherit;font-size:13px;padding:10px 12px;outline:none;transition:border-color .15s;}
+.js-input:focus{border-color:var(--gold-bd);}
+select.js-input{cursor:pointer;}
+textarea.js-input{resize:vertical;min-height:80px;}
+
+/* Design Studio: working customizer embedded from /studio.html */
+.studio-embed-bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0 1.5rem;height:52px;border-bottom:1px solid var(--border);background:var(--bg2);}
+.studio-embed-bar button{background:none;border:1px solid var(--border2);border-radius:999px;color:var(--off);font-family:var(--fm);font-size:10px;letter-spacing:.1em;padding:7px 16px;cursor:pointer;}
+.studio-embed-bar button.gold{background:var(--gold);border-color:var(--gold);color:#000;font-weight:700;}
+.studio-embed-title{font-family:var(--fm);font-size:10px;letter-spacing:.18em;color:var(--gold);}
+.studio-embed-title span{color:var(--off);letter-spacing:.06em;margin-left:8px;}
+#studio-frame{display:block;width:100%;height:calc(100vh - 116px);border:0;background:#E8E6E3;}
+@media (max-width:640px){
+  .studio-embed-bar{flex-wrap:wrap;height:auto;padding:.75rem 1rem;}
+  .studio-embed-title{display:none;}
+  #studio-frame{height:calc(100vh - 130px);}
+}

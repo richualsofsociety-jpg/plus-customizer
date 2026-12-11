@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Rebuild public/index.html from site/original.html (the site as the
+owner pasted it) by applying the repairs below. Re-run after replacing
+site-original.html with a newer export:  python3 tools/build_site.py"""
+import pathlib, re, sys
+
+root = pathlib.Path(__file__).resolve().parent.parent
+src = (root / 'site/original.html').read_text()
+s = src
+
+def rep(old, new, count=1):
+    global s
+    n = s.count(old)
+    if n != count:
+        sys.exit(f'expected {count} match(es), found {n}: {old[:80]!r}')
+    s = s.replace(old, new)
+
+# 1. Pinned local copies instead of unpinned CDN builds (the CDN "@2" tag can
+#    change under you; jsdelivr outages took the whole site down with it).
+rep('<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>',
+    '<script src="/vendor/emailjs.min.js"></script>')
+rep('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>',
+    '<script src="/vendor/supabase.js"></script>')
+rep('</head>', '<link rel="stylesheet" href="/css/site-fixes.css">\n</head>')
+
+# 2. Hidden duplicates of the profile-page sign-in/sign-up inputs. They came
+#    first in the page, so getElementById() returned these empty fields and the
+#    profile sign-in always said "please enter your email".
+s, n = re.subn(r'\n\s*<!-- Hidden fields for handleSignUp compatibility -->(\n\s*<input id="(su|si)-[a-z]+"\s+type="hidden">)+', '', s)
+assert n == 1, 'hidden auth inputs not found'
+
+# 3. Design Studio: the "customizer" sub-screen called ~25 functions that do not
+#    exist (ncInit, ncSetMode, saveDesignNC, ...) and its closing tag was eaten,
+#    which also broke the success screen. Replace it with the working
+#    customizer (studio.html) embedded in an iframe.
+a = s.index('  <!-- Customizer sub-screen -->')
+b = s.index('id="studio-success" style="display:none;">')
+s = s[:a] + '''  <!-- Customizer sub-screen: the working customizer lives in /studio.html -->
+  <div id="studio-customizer" style="display:none;padding-top:64px;">
+    <div class="studio-embed-bar">
+      <button onclick="showStudioScreen('grid')">&#8592; Products</button>
+      <span class="studio-embed-title">DESIGN STUDIO <span id="studio-embed-product"></span></span>
+      <button class="gold" onclick="postJobFromStudio()">POST TO PRODUCERS FOR BIDS &#8594;</button>
+    </div>
+    <iframe id="studio-frame" title="Design Studio" src="about:blank"></iframe>
+  </div>
+
+  <div ''' + s[b:]
+
+# 4. Two job forms shared the ids pj-garment / pj-qty / pj-method / pj-timeline.
+#    The dashboard copy came first, so the real "Start your project" modal sent
+#    the dashboard's values. Give the dashboard copy its own ids.
+a = s.index('<div id="post-job-form"')
+b = s.index('id="creator-jobs-list"')
+s = s[:a] + s[a:b].replace('id="pj-', 'id="pjd-') + s[b:]
+a = s.index('function submitJob(){')
+b = s.index('function renderCreatorJobsList(){')
+s = s[:a] + s[a:b].replace("getElementById('pj-", "getElementById('pjd-") + s[b:]
+
+# 5. The ADMIN pill was shown to every visitor. Hide it until the signed-in
+#    user's role (read from the database) is admin — see site-fixes.js.
+rep('<button onclick="showPage(\'admin\')" style="padding:5px 12px;',
+    '<button id="nav-admin-btn" onclick="showPage(\'admin\')" style="display:none;padding:5px 12px;')
+
+# 6. Repairs and hardening that run after the page's own script.
+rep('</body>', '<script src="/js/site-fixes.js"></script>\n</body>')
+
+(root / 'public/index.html').write_text(s)
+print('wrote public/index.html', len(s), 'bytes')

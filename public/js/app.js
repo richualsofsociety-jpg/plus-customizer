@@ -880,5 +880,24 @@ function init() {
   $('plus-order-form').addEventListener('submit', submitQuote);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLoginModal(); });
   initAuth();
+  initEmbed();
 }
+
+/* When the studio is shown inside the main site (index.html → Design Studio),
+   it is loaded as /studio.html?embed=1&product=<id>: hide our own nav/footer,
+   use the site's gold accent and jump straight into that product. */
+function initEmbed() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('embed') === '1') document.body.classList.add('embed');
+  const p = products.find(x => x.id === q.get('product'));
+  if (p) { openDetail(p); startCustomizer(); }
+}
+// Read by the main site's "Post to producers" button (same origin).
+window.getStudioDesign = function () {
+  if (!state.product) return null;
+  const d = serializeDesign();
+  d.colorHex = state.color.hex;
+  d.artwork = Object.values(d.artwork).map(a => a.name);
+  return d;
+};
 init();

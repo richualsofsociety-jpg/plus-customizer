@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design Studio — PeopleLikeUsStudios™</title>
+  <meta name="description" content="Design your own custom apparel — pick a garment, upload your artwork, and get a quote from the P.L.U.S. team within 24 hours.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div class="config-banner" id="config-banner" hidden>Site not connected to Supabase yet — add the anon key in <code>js/config.js</code>.</div>
+  <!-- NAV -->
+  <nav class="nav">
+    <a class="nav-logo" href="/" onclick="event.preventDefault();showScreen('screen-grid')">People<span>LikeUs</span>Studios<sup>™</sup></a>
+    <div class="nav-right">
+      <button class="nav-acct" id="nav-acct" onclick="handleAccountNav()">
+        <span id="nav-acct-icon">○</span>
+        <span id="nav-acct-label">Sign in</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- AUTH MODAL -->
+  <div class="modal-overlay" id="login-modal" onclick="if(event.target===this)closeLoginModal()">
+    <form class="mbox" id="auth-form" onsubmit="event.preventDefault();handleAuthSubmit()">
+      <div class="mclose-row">
+        <div class="mtitle" id="m-title">Sign in</div>
+        <button type="button" class="mclose" onclick="closeLoginModal()" aria-label="Close">✕</button>
+      </div>
+      <div class="msub" id="m-sub">Sign in to save your designs and track your quotes.</div>
+      <input class="mfield" type="text" id="m-name" placeholder="Your name" autocomplete="name">
+      <input class="mfield" type="email" id="m-email" placeholder="Email address" autocomplete="email">
+      <input class="mfield" type="password" id="m-pass" placeholder="Password" autocomplete="current-password">
+      <div class="mmsg" id="m-msg" role="status"></div>
+      <button class="mbtn" type="submit" id="m-submit">Sign in</button>
+      <div class="mlinks">
+        <span class="mtoggle" id="m-forgot" onclick="setAuthMode('reset')">Forgot password?</span>
+        <span class="mtoggle" id="m-toggle" onclick="setAuthMode(authMode==='signup'?'signin':'signup')">Don't have an account? Sign up</span>
+      </div>
+    </form>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast">Link copied!</div>
+
+  <!-- SCREEN: GRID -->
+  <div class="screen active" id="screen-grid">
+    <div class="hero">
+      <div class="eyebrow">Design Studio</div>
+      <div class="hero-title">Design your<br><span>own piece.</span></div>
+      <div class="hero-sub">Pick a garment, choose your colors, upload your artwork, add custom text — we handle the rest.</div>
+    </div>
+    <div class="filter-bar">
+      <span class="flabel">Filter</span>
+      <button class="fpill on" onclick="filterGrid(this,'all')">All</button>
+      <button class="fpill" onclick="filterGrid(this,'tops')">Tops</button>
+      <button class="fpill" onclick="filterGrid(this,'bottoms')">Bottoms</button>
+      <button class="fpill" onclick="filterGrid(this,'outerwear')">Outerwear</button>
+      <button class="fpill" onclick="filterGrid(this,'accessories')">Accessories</button>
+      <button class="fpill" onclick="filterGrid(this,'formalwear')">Formalwear</button>
+    </div>
+    <div class="pgrid" id="pgrid"></div>
+  </div>
+
+  <!-- SCREEN: DETAIL -->
+  <div class="screen" id="screen-detail">
+    <div class="detail-wrap">
+      <button class="back-btn" onclick="showScreen('screen-grid')">← All products</button>
+      <div class="detail-grid">
+        <div class="detail-img" id="d-icon"></div>
+        <div>
+          <div class="dcat" id="d-cat"></div>
+          <div class="dname" id="d-name"></div>
+          <div class="ddesc" id="d-desc"></div>
+          <div class="dtags" id="d-tags"></div>
+          <div class="dprice-row">
+            <span class="pfrom">Starting at</span>
+            <span class="pamt" id="d-price"></span>
+            <span class="pnote">— final quote after customizing</span>
+          </div>
+          <button class="btn-start" onclick="startCustomizer()">Start Customizing</button>
+          <div class="btn-note">Free quote · No commitment until you confirm</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN: CUSTOMIZER -->
+  <div class="screen" id="screen-customizer">
+    <div class="cust-wrap">
+      <div class="cust-top">
+        <button class="back-btn" style="margin-bottom:0;" onclick="showScreen('screen-detail')">← Back to product</button>
+        <div class="cust-product-tag" id="c-product-tag"></div>
+      </div>
+
+      <!-- Steps -->
+      <div class="steps-bar" id="steps-bar">
+        <button class="sbtn active" data-step="0"><span class="snum">1</span>Color</button>
+        <div class="sline"></div>
+        <button class="sbtn" data-step="1"><span class="snum">2</span>Artwork</button>
+        <div class="sline"></div>
+        <button class="sbtn" data-step="2"><span class="snum">3</span>Text</button>
+        <div class="sline"></div>
+        <button class="sbtn" data-step="3"><span class="snum">4</span>Fabric</button>
+        <div class="sline"></div>
+        <button class="sbtn" data-step="4"><span class="snum">5</span>Details</button>
+        <div class="sline"></div>
+        <button class="sbtn" data-step="5"><span class="snum">6</span>Size & Qty</button>
+        <div class="sline"></div>
+        <button class="sbtn" data-step="6"><span class="snum">7</span>Review</button>
+      </div>
+
+      <div class="cust-body">
+        <!-- LEFT STEPS -->
+        <div>
+
+          <!-- STEP 0: COLOR -->
+          <div class="step-panel active" id="step-0">
+            <div class="sec-title">Garment color</div>
+            <div class="swatches" id="swatch-grid"></div>
+            <div class="swatch-name">Selected: <strong id="color-name">White</strong></div>
+            <div class="sec-title">Print placement</div>
+            <div class="opt-grid" id="placement-grid"></div>
+            <div class="nav-row"><div></div><button class="btn-next" onclick="goStep(1)">Next: Artwork →</button></div>
+          </div>
+
+          <!-- STEP 1: ARTWORK / ZONES -->
+          <div class="step-panel" id="step-1">
+            <div class="sec-title">Print zones</div>
+            <div class="zone-tabs" id="zone-tabs">
+              <button class="ztab on" onclick="switchZone(this,'front')">Front</button>
+              <button class="ztab" onclick="switchZone(this,'back')">Back</button>
+              <button class="ztab" onclick="switchZone(this,'sleeve')">Sleeve</button>
+            </div>
+
+            <div class="zone-panel active" id="zone-front">
+              <div class="sec-title">Front artwork</div>
+              <input type="file" id="file-front" class="file-input" accept=".png,.jpg,.jpeg,.svg,.pdf,.ai,.eps,.psd" onchange="handleFilePick('front',this)">
+              <div class="upload-zone" id="upload-front" data-zone="front" tabindex="0" role="button" onclick="pickFile('front')">
+                <div class="uicon" id="uicon-front">↑</div>
+                <div class="utext" id="utext-front">Drop files here or click to browse</div>
+                <div class="usub" id="usub-front">High-res files work best · max 50 MB</div>
+                <div class="utypes"><span class="utype">PNG</span><span class="utype">JPG</span><span class="utype">SVG</span><span class="utype">PDF</span><span class="utype">AI</span><span class="utype">PSD</span></div>
+              </div>
+            </div>
+            <div class="zone-panel" id="zone-back">
+              <div class="sec-title">Back artwork</div>
+              <input type="file" id="file-back" class="file-input" accept=".png,.jpg,.jpeg,.svg,.pdf,.ai,.eps,.psd" onchange="handleFilePick('back',this)">
+              <div class="upload-zone" id="upload-back" data-zone="back" tabindex="0" role="button" onclick="pickFile('back')">
+                <div class="uicon" id="uicon-back">↑</div>
+                <div class="utext" id="utext-back">Drop files here or click to browse</div>
+                <div class="usub" id="usub-back">High-res files work best · max 50 MB</div>
+                <div class="utypes"><span class="utype">PNG</span><span class="utype">JPG</span><span class="utype">SVG</span><span class="utype">PDF</span><span class="utype">AI</span><span class="utype">PSD</span></div>
+              </div>
+            </div>
+            <div class="zone-panel" id="zone-sleeve">
+              <div class="sec-title">Sleeve artwork</div>
+              <input type="file" id="file-sleeve" class="file-input" accept=".png,.jpg,.jpeg,.svg,.pdf,.ai,.eps,.psd" onchange="handleFilePick('sleeve',this)">
+              <div class="upload-zone" id="upload-sleeve" data-zone="sleeve" tabindex="0" role="button" onclick="pickFile('sleeve')">
+                <div class="uicon" id="uicon-sleeve">↑</div>
+                <div class="utext" id="utext-sleeve">Drop files here or click to browse</div>
+                <div class="usub" id="usub-sleeve">High-res files work best · max 50 MB</div>
+                <div class="utypes"><span class="utype">PNG</span><span class="utype">JPG</span><span class="utype">SVG</span><span class="utype">PDF</span><span class="utype">AI</span><span class="utype">PSD</span></div>
+              </div>
+            </div>
+
+            <div class="sec-title" style="margin-top:1rem;">Print method</div>
+            <div class="opt-grid" id="print-method-grid"></div>
+            <div class="nav-row"><button class="btn-prev" onclick="goStep(0)">← Back</button><button class="btn-next" onclick="goStep(2)">Next: Text →</button></div>
+          </div>
+
+          <!-- STEP 2: TEXT -->
+          <div class="step-panel" id="step-2">
+            <div class="sec-title">Custom text (optional)</div>
+            <input class="tfield" type="text" id="ctext" placeholder="e.g. People Like Us, your brand..." maxlength="50" oninput="updateText()">
+            <select class="sfield" id="cfont" onchange="updateText()">
+              <option value="bebas">Bebas Neue — Display / all caps</option>
+              <option value="dm">DM Sans — Clean & modern</option>
+              <option value="serif">Serif — Classic & editorial</option>
+              <option value="mono">Monospace — Technical / streetwear</option>
+            </select>
+            <select class="sfield" id="csize" onchange="updateText()">
+              <option value="sm">Small — subtle, tag or label</option>
+              <option value="md" selected>Medium — chest or back</option>
+              <option value="lg">Large — statement piece</option>
+            </select>
+            <div class="sec-title" style="margin-top:.5rem;">Text placement</div>
+            <div class="opt-grid" id="text-placement-grid"></div>
+            <div class="nav-row"><button class="btn-prev" onclick="goStep(1)">← Back</button><button class="btn-next" onclick="goStep(3)">Next: Fabric →</button></div>
+          </div>
+
+          <!-- STEP 3: FABRIC -->
+          <div class="step-panel" id="step-3">
+            <div class="sec-title">Select fabric</div>
+            <div id="fabric-list"></div>
+            <div class="nav-row"><button class="btn-prev" onclick="goStep(2)">← Back</button><button class="btn-next" onclick="goStep(4)">Next: Details →</button></div>
+          </div>
+
+          <!-- STEP 4: DETAILS -->
+          <div class="step-panel" id="step-4">
+
+            <div class="detail-section" id="section-lining">
+              <div class="sec-title">Lining color</div>
+              <div class="color-row">
+                <span class="color-row-label">Inner lining</span>
+                <div class="mini-swatches" id="lining-swatches"></div>
+              </div>
+              <div style="font-size:11px;color:var(--gray-400);margin-bottom:1rem;">Selected: <strong id="lining-name">Black</strong></div>
+            </div>
+
+            <div class="detail-section" id="section-zipper">
+              <div class="sec-title">Pocket & zipper accents</div>
+              <div class="color-row">
+                <span class="color-row-label">Zipper / hardware</span>
+                <div class="mini-swatches" id="zipper-swatches"></div>
+              </div>
+              <div style="font-size:11px;color:var(--gray-400);margin-bottom:1rem;">Selected: <strong id="zipper-name">Silver</strong></div>
+              <div class="color-row">
+                <span class="color-row-label">Pocket accent</span>
+                <div class="mini-swatches" id="pocket-swatches"></div>
+              </div>
+              <div style="font-size:11px;color:var(--gray-400);margin-bottom:1rem;">Selected: <strong id="pocket-name">Match garment</strong></div>
+            </div>
+
+            <div class="detail-section" id="section-embroidery">
+              <div class="sec-title">Embroidery thread color</div>
+              <div class="mini-swatches" id="embroidery-swatches"></div>
+              <div style="font-size:11px;color:var(--gray-400);margin-top:8px;margin-bottom:1rem;">Selected: <strong id="embroidery-name">White</strong></div>
+            </div>
+
+            <div class="detail-section">
+              <div class="sec-title">Label & tag type</div>
+              <div class="tag-opts" id="tag-opts"></div>
+              <div style="font-size:11px;color:var(--gray-400);margin-top:8px;">Label placement: <strong id="tag-name">Woven neck label</strong></div>
+            </div>
+
+            <div class="nav-row"><button class="btn-prev" onclick="goStep(3)">← Back</button><button class="btn-next" onclick="goStep(5)">Next: Size & Qty →</button></div>
+          </div>
+
+          <!-- STEP 5: SIZE & QTY -->
+          <div class="step-panel" id="step-5">
+            <div class="sec-title">Select size</div>
+            <div class="size-grid" id="size-grid"></div>
+            <span class="size-chart-toggle" onclick="toggleSizeChart()">View size chart ↓</span>
+            <table class="size-chart-table" id="size-chart">
+              <thead><tr><th>Size</th><th>Chest (in)</th><th>Length (in)</th><th>Shoulder (in)</th></tr></thead>
+              <tbody id="size-chart-body"></tbody>
+            </table>
+            <div class="sec-title">Quantity</div>
+            <div class="qty-row">
+              <button class="qty-btn" onclick="changeQty(-1)">−</button>
+              <div class="qty-val" id="qty-val">1</div>
+              <button class="qty-btn" onclick="changeQty(1)">+</button>
+              <span style="font-size:12px;color:var(--gray-400);">units</span>
+            </div>
+            <div class="bulk-note">Bulk pricing available for 12+ units. We'll include a breakdown in your quote.</div>
+            <div class="nav-row"><button class="btn-prev" onclick="goStep(4)">← Back</button><button class="btn-next" onclick="goStep(6)">Review order →</button></div>
+          </div>
+
+          <!-- STEP 6: REVIEW -->
+          <div class="step-panel" id="step-6">
+            <div class="review-wrap">
+              <div>
+                <div class="review-card">
+                  <div class="sec-title">Your design brief</div>
+                  <div class="rv-row"><span class="rv-key">Garment</span><span class="rv-val" id="rv-garment">—</span></div>
+                  <div class="rv-row"><span class="rv-key">Color</span><span class="rv-val" id="rv-color">—</span></div>
+                  <div class="rv-row"><span class="rv-key">Placement</span><span class="rv-val" id="rv-placement">—</span></div>
+                  <div class="rv-row"><span class="rv-key">Front artwork</span><span class="rv-val" id="rv-front">—</span></div>
+                  <div class="rv-row"><span class="rv-key">Back artwork</span><span class="rv-val" id="rv-back">—</span></div>
+                  <div class="rv-row"><span class="rv-key">Sleeve artwork</span><span class="rv-val" id="rv-sleeve">—</span></div>
+                  <div class="rv-row"><span class="rv-key">Print method</span><span class="rv-val" id="rv-method">—</span></div>
+                  <div class="rv-row"><span class="rv-key">Custom text</span><span class="rv-val" id="rv-text">—</span></div>
+                  <div class="rv-row"><span class="rv-key">Fabric</span><span class="rv-val" id="rv-fabric">—</span></div>
+                  <div class="rv-row"><span class="rv-key">Lining</span><span class="rv-val" id="rv-lining">—</span></div>
+                  <div class="rv-row"><span class="rv-key">Embroidery thread</span><span class="rv-val" id="rv-emb">—</span></div>
+                  <div class="rv-row"><span class="rv-key">Label type</span><span class="rv-val" id="rv-tag">—</span></div>
+                  <div class="rv-row"><span class="rv-key">Size / Qty</span><span class="rv-val" id="rv-size">—</span></div>
+                </div>
+                <div class="save-banner" id="save-banner">
+                  <div class="save-text" id="save-text">Save this design to your profile for easy re-ordering.</div>
+                  <button class="btn-save" id="save-btn" onclick="saveDesign()">Save Design</button>
+                </div>
+                <form id="plus-order-form" class="order-form" novalidate>
+                  <div class="sec-title" style="margin-top:1.25rem;">Your details</div>
+                  <input class="mfield" type="text" id="of-name" placeholder="Your name" autocomplete="name" maxlength="200" required>
+                  <input class="mfield" type="email" id="of-email" placeholder="Email address" autocomplete="email" maxlength="320" required>
+                  <input class="mfield" type="tel" id="of-phone" placeholder="Phone (optional)" autocomplete="tel" maxlength="50">
+                  <textarea class="mfield" id="of-notes" rows="4" maxlength="5000" placeholder="Anything else? Deadline, budget, size breakdown, reference links…"></textarea>
+                  <div class="order-error" id="order-error" role="alert" hidden></div>
+                  <div class="submit-note">We'll review your design and email a full quote within 24 hrs — no payment yet.</div>
+                  <button class="btn-submit" type="submit" id="order-submit">Send Quote Request →</button>
+                </form>
+              </div>
+              <div class="review-preview-panel">
+                <span class="rv-icon" id="rv-icon"></span>
+                <div class="rv-price-block">
+                  <div class="rv-price-label">Est. base</div>
+                  <div class="rv-price-amt">Quote on request</div>
+                  <div style="font-size:11px;color:var(--gray-400);margin-top:4px;">Final price confirmed after review</div>
+                </div>
+              </div>
+            </div>
+            <div class="nav-row" style="margin-top:0;"><button class="btn-prev" onclick="goStep(5)">← Back</button><div></div></div>
+          </div>
+
+        </div><!-- end left -->
+
+        <!-- RIGHT: LIVE PREVIEW -->
+        <div class="preview-panel">
+          <div class="preview-top-label">Live preview</div>
+
+          <!-- Zone view toggle -->
+          <div class="zone-view-tabs">
+            <button class="zvtab on" onclick="setView(this,'front')">Front</button>
+            <button class="zvtab" onclick="setView(this,'back')">Back</button>
+            <button class="zvtab" onclick="setView(this,'sleeve')">Sleeve</button>
+          </div>
+
+          <!-- Mockup canvas -->
+          <div class="mockup-wrap">
+            <div class="mockup-canvas" id="mockup-canvas">
+              <div class="mockup-garment" id="mockup-garment">
+                <!-- SVG garment shape drawn dynamically -->
+                <svg id="garment-svg" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;"></svg>
+                <!-- Draggable artwork zones -->
+                <div class="art-zone" id="art-zone-front" style="width:50%;height:35%;top:28%;left:25%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Summary -->
+          <div class="preview-divider"></div>
+          <div id="preview-summary"></div>
+        </div>
+
+      </div><!-- end cust-body -->
+    </div>
+  </div>
+
+  <!-- SCREEN: SUCCESS -->
+  <div class="screen" id="screen-success">
+    <div class="success-wrap">
+      <div class="success-icon">✓</div>
+      <div class="success-title">Request sent!</div>
+      <div class="success-sub">Your design brief is with the P.L.U.S. team. We'll email you a full quote within 24 hours.</div>
+      <div class="success-ref">Reference: <strong id="success-ref">—</strong></div>
+      <div class="success-btns">
+        <button class="btn-restart" onclick="restart()">Design another piece</button>
+        <button class="btn-profile" onclick="openProfile()">My account</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN: PROFILE -->
+  <div class="screen" id="screen-profile">
+    <div class="profile-wrap">
+      <div class="profile-hdr">
+        <div>
+          <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--rust);margin-bottom:6px;">My Account</div>
+          <div class="profile-greeting">Hey, <span id="profile-name">there</span>.</div>
+        </div>
+        <button class="btn-new" onclick="restart()">+ New Design</button>
+      </div>
+      <div class="profile-section-title">My quotes</div>
+      <div id="quotes-container"></div>
+      <div class="profile-section-title">Saved designs</div>
+      <div id="designs-container"></div>
+      <div class="profile-foot"><button class="link-btn" onclick="signOut()">Sign out</button></div>
+    </div>
+  </div>
+
+  <footer class="site-foot">
+    <span>© <span id="year"></span> PeopleLikeUsStudios™</span>
+    <span class="foot-links" id="foot-links"></span>
+  </footer>
+
+  <script src="/vendor/supabase.js"></script>
+  <script src="/js/config.js"></script>
+  <script src="/js/catalog.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
