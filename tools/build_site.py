@@ -104,7 +104,10 @@ rep('<meta name="description" content="PeopleLikeUsStudios&#8482; &#8212; Custom
 rep('<title>P.L.U.S. &#8212; PeopleLikeUsStudios&#8482;</title>',
     '<title>P.L.U.S. &#8212; Fashion design &amp; production marketplace</title>')
 
-# 9. Repairs and hardening that run after the page's own script.
+# 9. Cyber/manufacturing theme uses Space Grotesk for headlines.
+rep('family=DM+Mono:wght@400;500&display=swap', 'family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap')
+
+# 10. Repairs and hardening that run after the page's own script.
 rep('</body>', '<script src="/js/site-fixes.js"></script>\n</body>')
 
 (root / 'public/index.html').write_text(s)

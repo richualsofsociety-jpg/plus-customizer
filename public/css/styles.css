@@ -348,3 +348,23 @@ body{font-family:var(--fb);background:var(--bg);color:var(--black);min-height:10
 body.embed{--rust:#C9A84C;--rust-dark:#7A6224;--rust-mid:#E2CB86;--rust-light:#F6EFD9;}
 body.embed .nav,body.embed .site-foot{display:none;}
 body.embed{--bg:#FFFFFF;--card:#FAF9F6;--gray-100:#EEECE7;}
+
+/* Embedded in the main site: match its cyber/manufacturing theme */
+body.embed{--fd:'Space Grotesk',sans-serif;--mono:'DM Mono',monospace;--card:#FFFFFF;
+  background-color:#FFFFFF;
+  background-image:linear-gradient(rgba(0,0,0,0.045) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,0.045) 1px,transparent 1px);
+  background-size:32px 32px;}
+body.embed *{border-radius:0 !important;}
+body.embed .sbtn,body.embed .sec-title,body.embed .opt-name,body.embed .preview-top-label,body.embed .zvtab,
+body.embed .psum-key,body.embed .back-btn,body.embed .cust-product-tag,body.embed .btn-prev,body.embed .rv-key,
+body.embed .dcat,body.embed .pcat,body.embed .eyebrow,body.embed .fpill,body.embed .tag-opt,body.embed .sz,body.embed .ztab,body.embed .utype{
+  font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;font-size:11px;}
+body.embed .btn-next,body.embed .btn-submit,body.embed .btn-start,body.embed .mbtn{
+  font-family:var(--mono);letter-spacing:.14em;font-size:12px;background:#C9A84C;color:#000;
+  clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));}
+body.embed .preview-panel,body.embed .review-card,body.embed .upload-zone,body.embed .opt,body.embed .fabric-row{border:1px solid #0A0A0A;background:#FFFFFF;}
+body.embed .opt.on,body.embed .opt.sel,body.embed .sbtn.active,body.embed .fabric-row.on,body.embed .fabric-row.sel{background:#0A0A0A;color:#C9A84C;border-color:#0A0A0A;}
+body.embed .opt.on .opt-sub{color:#999;}
+body.embed .mockup-wrap,body.embed .mockup-canvas{background:#F7F6F3;}
+body.embed .swatch{outline-offset:3px;}
+body.embed .opt.on .opt-name,body.embed .fabric-row.on .fname,body.embed .fabric-row.on .fprice{color:#C9A84C;}body.embed .fabric-row.on .fdesc{color:#999;}

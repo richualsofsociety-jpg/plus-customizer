@@ -19,7 +19,7 @@ src="https://www.facebook.com/tr?id=620249220836024&ev=PageView&noscript=1"/></n
 <meta name="description" content="PeopleLikeUsStudios&#8482; &#8212; the marketplace for fashion design and production. Design your piece, hire creatives and get it made by verified studios. Hollywood, CA.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23000'/><text x='16' y='23' font-family='Arial Black' font-size='20' fill='%23C9A84C' text-anchor='middle'>P</text></svg>">
 <title>P.L.U.S. &#8212; Fashion design &amp; production marketplace</title>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="/vendor/emailjs.min.js"></script>
 <script src="/vendor/supabase.js"></script>
 <script src="https://js.stripe.com/v3/"></script>
@@ -1100,37 +1100,44 @@ html:not(.light) .mcanvas{background:#1A1917;background-image:linear-gradient(rg
 
   <!-- Hero -->
   <section class="hx-hero">
-    <div class="hx-glow"></div>
-    <div class="hx-eyebrow">PEOPLELIKEUSSTUDIOS™ · HOLLYWOOD, CA</div>
-    <h1 class="hx-title">The marketplace for<br><em>fashion design</em> <span class="hx-amp">&amp;</span> <em>production</em></h1>
+    <div class="hx-grid-bg"></div>
+    <div class="hx-scan"></div>
+    <span class="hx-cross tl"></span><span class="hx-cross tr"></span><span class="hx-cross bl"></span><span class="hx-cross br"></span>
+    <div class="hx-hud hx-hud-l">SYS://PLUS.STUDIO<br>LAT 34.0928° N · LON 118.3287° W</div>
+    <div class="hx-hud hx-hud-r"><span class="hx-dot"></span>NETWORK ONLINE<br>BUILD 2026.12 · HOLLYWOOD, CA</div>
+
+    <div class="hx-eyebrow">[ PEOPLELIKEUSSTUDIOS™ — DESIGN × MANUFACTURING ]</div>
+    <h1 class="hx-title">The marketplace for<br><em>fashion design</em> <span class="hx-amp">+</span> <em>production</em></h1>
     <p class="hx-sub">From first sketch to finished garment. Design your piece, team up with creatives, and get it made by verified studios, all in one place.</p>
     <div class="hx-ctas">
-      <button class="hx-btn gold" onclick="showPage('studio')">START DESIGNING</button>
-      <button class="hx-btn" onclick="requireAuthThenPost()">START YOUR PROJECT</button>
+      <button class="hx-btn gold" onclick="showPage('studio')">▸ START DESIGNING</button>
+      <button class="hx-btn" onclick="requireAuthThenPost()">▸ START YOUR PROJECT</button>
       <button class="hx-btn ghost" onclick="showPage('producers')">BROWSE PRODUCERS</button>
     </div>
     <div class="hx-stats">
-      <div><div id="home-stat-jobs" class="hx-num gold">—</div><div class="hx-lbl">OPEN PROJECTS</div></div>
-      <div><div id="home-stat-producers" class="hx-num">—</div><div class="hx-lbl">PRODUCERS</div></div>
-      <div><div id="home-stat-bids" class="hx-num">—</div><div class="hx-lbl">BIDS PLACED</div></div>
+      <div><div class="hx-lbl">// OPEN PROJECTS</div><div id="home-stat-jobs" class="hx-num gold">—</div></div>
+      <div><div class="hx-lbl">// PRODUCERS</div><div id="home-stat-producers" class="hx-num">—</div></div>
+      <div><div class="hx-lbl">// BIDS PLACED</div><div id="home-stat-bids" class="hx-num">—</div></div>
     </div>
   </section>
 
-  <!-- Disciplines ticker -->
+  <div class="hx-hazard"></div>
+
+  <!-- Production line readout -->
   <div class="hx-marquee" aria-hidden="true">
     <div class="hx-track">
-      <span>Pattern making</span><i>✦</i><span>Graphic design</span><i>✦</i><span>Embroidery</span><i>✦</i><span>Cut &amp; sew</span><i>✦</i><span>Screen printing</span><i>✦</i><span>Brand identity</span><i>✦</i><span>Tech packs</span><i>✦</i><span>Styling</span><i>✦</i><span>Sampling</span><i>✦</i><span>Photography</span><i>✦</i>
-      <span>Pattern making</span><i>✦</i><span>Graphic design</span><i>✦</i><span>Embroidery</span><i>✦</i><span>Cut &amp; sew</span><i>✦</i><span>Screen printing</span><i>✦</i><span>Brand identity</span><i>✦</i><span>Tech packs</span><i>✦</i><span>Styling</span><i>✦</i><span>Sampling</span><i>✦</i><span>Photography</span><i>✦</i>
+      <span>PATTERN MAKING</span><i>///</i><span>GRAPHIC DESIGN</span><i>///</i><span>EMBROIDERY</span><i>///</i><span>CUT &amp; SEW</span><i>///</i><span>SCREEN PRINTING</span><i>///</i><span>BRAND IDENTITY</span><i>///</i><span>TECH PACKS</span><i>///</i><span>STYLING</span><i>///</i><span>SAMPLING</span><i>///</i><span>PHOTOGRAPHY</span><i>///</i>
+      <span>PATTERN MAKING</span><i>///</i><span>GRAPHIC DESIGN</span><i>///</i><span>EMBROIDERY</span><i>///</i><span>CUT &amp; SEW</span><i>///</i><span>SCREEN PRINTING</span><i>///</i><span>BRAND IDENTITY</span><i>///</i><span>TECH PACKS</span><i>///</i><span>STYLING</span><i>///</i><span>SAMPLING</span><i>///</i><span>PHOTOGRAPHY</span><i>///</i>
     </div>
   </div>
 
   <!-- Two sides: design + production -->
   <section class="hx-section">
-    <div class="hx-kicker">ONE PLATFORM, TWO SIDES</div>
+    <div class="hx-kicker">// 01 — ONE PLATFORM, TWO SIDES</div>
     <h2 class="hx-h2">Where ideas <em>become</em> clothing.</h2>
     <div class="hx-sides">
       <div class="hx-side">
-        <div class="hx-side-tag">DESIGN</div>
+        <div class="hx-side-head"><span class="hx-side-tag">MODULE_A</span><span class="hx-side-tag">DESIGN</span></div>
         <div class="hx-side-title">Create something <em>yours.</em></div>
         <ul class="hx-list">
           <li onclick="showPage('studio')"><b>Design Studio</b><span>Pick a garment, choose colors and fabric, upload your artwork, and request a quote.</span><i>→</i></li>
@@ -1139,7 +1146,7 @@ html:not(.light) .mcanvas{background:#1A1917;background-image:linear-gradient(rg
         </ul>
       </div>
       <div class="hx-side dark">
-        <div class="hx-side-tag">PRODUCTION</div>
+        <div class="hx-side-head"><span class="hx-side-tag">MODULE_B</span><span class="hx-side-tag">PRODUCTION</span></div>
         <div class="hx-side-title">Get it <em>made.</em></div>
         <ul class="hx-list">
           <li onclick="requireAuthThenPost()"><b>Post a job</b><span>Garment, quantity, method, timeline. Free to post.</span><i>→</i></li>
@@ -1152,21 +1159,23 @@ html:not(.light) .mcanvas{background:#1A1917;background-image:linear-gradient(rg
 
   <!-- How it works -->
   <section class="hx-section hx-steps-wrap">
-    <div class="hx-kicker">HOW IT WORKS</div>
+    <div class="hx-kicker">// 02 — PRODUCTION PIPELINE</div>
     <div class="hx-steps">
-      <div class="hx-step"><div class="hx-step-n">01</div><div class="hx-step-t">Dream it</div><div class="hx-step-d">Start in the Design Studio or bring your own sketch, mood board or tech pack.</div></div>
-      <div class="hx-step"><div class="hx-step-n">02</div><div class="hx-step-t">Design it</div><div class="hx-step-d">Refine it yourself or bring in a pattern maker, graphic designer or stylist.</div></div>
-      <div class="hx-step"><div class="hx-step-n">03</div><div class="hx-step-t">Post it</div><div class="hx-step-d">Share your project and get bids from verified studios.</div></div>
-      <div class="hx-step"><div class="hx-step-n">04</div><div class="hx-step-t">Wear it</div><div class="hx-step-d">Pick your producer, approve the sample, and launch your piece.</div></div>
+      <div class="hx-step"><div class="hx-step-n">STEP_01</div><div class="hx-step-t">Dream it</div><div class="hx-step-d">Start in the Design Studio or bring your own sketch, mood board or tech pack.</div></div>
+      <div class="hx-step"><div class="hx-step-n">STEP_02</div><div class="hx-step-t">Design it</div><div class="hx-step-d">Refine it yourself or bring in a pattern maker, graphic designer or stylist.</div></div>
+      <div class="hx-step"><div class="hx-step-n">STEP_03</div><div class="hx-step-t">Post it</div><div class="hx-step-d">Share your project and get bids from verified studios.</div></div>
+      <div class="hx-step"><div class="hx-step-n">STEP_04</div><div class="hx-step-t">Wear it</div><div class="hx-step-d">Pick your producer, approve the sample, and launch your piece.</div></div>
     </div>
   </section>
 
-  <!-- For designers -->
+  <!-- Manifesto -->
   <section class="hx-quote">
-    <div class="hx-quote-mark">“</div>
-    <p>Every great collection starts with someone who couldn't find what they wanted, so they <em>made it.</em></p>
-    <div class="hx-quote-by">BUILT FOR PEOPLE LIKE US</div>
+    <div class="hx-term-bar"><span></span><span></span><span></span><b>plus://manifesto.txt</b></div>
+    <p><span class="hx-prompt">&gt;</span> Every great collection starts with someone who couldn't find what they wanted, so they <em>made it.</em><span class="hx-caret"></span></p>
+    <div class="hx-quote-by">// BUILT FOR PEOPLE LIKE US</div>
   </section>
+
+  <div class="hx-hazard"></div>
 
   <!-- CTA -->
   <div style="padding:5rem 1.5rem;text-align:center;border-top:1px solid var(--border);background:var(--bg2);">
