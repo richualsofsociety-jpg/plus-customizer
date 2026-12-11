@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Quotes Admin — PeopleLikeUsStudios™</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <nav class="nav">
+    <a class="nav-logo" href="/">People<span>LikeUs</span>Studios<sup>™</sup> <span class="adm-tag">Admin</span></a>
+    <div class="nav-right">
+      <span class="adm-who" id="adm-who"></span>
+      <button class="nav-acct" id="adm-signout" hidden onclick="adminSignOut()">Sign out</button>
+    </div>
+  </nav>
+
+  <!-- Sign in -->
+  <div class="adm-wrap" id="adm-login" hidden>
+    <form class="mbox adm-login" onsubmit="event.preventDefault();adminSignIn()">
+      <div class="mtitle">Studio sign in</div>
+      <div class="msub">Admins only. Use the account you made an admin in Supabase.</div>
+      <input class="mfield" type="email" id="al-email" placeholder="Email" autocomplete="email" required>
+      <input class="mfield" type="password" id="al-pass" placeholder="Password" autocomplete="current-password" required>
+      <div class="mmsg" id="al-msg"></div>
+      <button class="mbtn" type="submit" id="al-btn">Sign in</button>
+    </form>
+  </div>
+
+  <div class="adm-wrap" id="adm-denied" hidden>
+    <div class="empty-state">
+      <div class="empty-title">Not an admin account</div>
+      <div class="empty-sub">This account can't see quotes. Run the "make yourself an admin" step in <code>supabase/schema.sql</code>, then sign in again.</div>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div class="adm-wrap" id="adm-main" hidden>
+    <div class="adm-head">
+      <div class="profile-greeting">Quote <span>requests</span></div>
+      <div class="adm-filters" id="adm-filters"></div>
+    </div>
+    <div class="adm-layout">
+      <div class="adm-list" id="adm-list"></div>
+      <div class="adm-detail" id="adm-detail"><div class="empty-sub small">Select a quote to see the details.</div></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/vendor/supabase.js"></script>
+  <script src="/js/config.js"></script>
+  <script src="/js/catalog.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

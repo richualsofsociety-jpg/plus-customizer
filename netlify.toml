@@ -1,0 +1,4 @@
+# Netlify: deploy the /public folder as-is (no build step needed)
+[build]
+  publish = "public"
+  command = ""
