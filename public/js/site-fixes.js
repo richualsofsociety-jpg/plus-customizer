@@ -288,6 +288,7 @@
   };
 
   window.requireAuthThenPost = function () { whenSignedIn(showJobPostForm); };
+  window.plusWhenSignedIn = whenSignedIn;
 
   function fillJobForm(d, product) {
     pickOption(document.getElementById('pj-garment'), product && product.name.split(' ')[0]);

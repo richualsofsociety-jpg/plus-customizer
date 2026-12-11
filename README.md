@@ -10,6 +10,8 @@ public/            ← the website (this is what Netlify serves)
   studio.html        the Design Studio customizer (shown inside index.html's Design Studio page)
   admin.html         studio quote dashboard (admins only)
   js/site-fixes.js   repairs + security for index.html (accounts, admin lock, safe rendering)
+  js/payments.js     Stripe checkout for deposits/balances + the dashboard Orders tab
+  js/mockups.js      the garment mockups (drawn in code, any colour)
   js/config.js       Supabase URL + anon key for the studio
   js/catalog.js      studio garments, colors, options, prices  ← edit this
 site/original.html   the site exactly as it was handed over
@@ -17,6 +19,9 @@ tools/build_site.py  turns site/original.html into public/index.html
 supabase/
   schema.sql         studio tables: profiles, designs, quotes, artwork storage (run first)
   site-schema.sql    marketplace tables: users, jobs, bids, messages, … (run second)
+  payments.sql       payment rules: prices come from bids, only Stripe marks orders paid (run third)
+  functions/create-payment/     starts a Stripe payment for an order (server decides the amount)
+  functions/stripe-webhook/     Stripe confirms the payment → order marked paid
   functions/notify-new-quote/   optional email alerts
 shopify/             the original Shopify section (not used by the site)
 ```
@@ -83,13 +88,40 @@ enable custom SMTP with Resend's SMTP details.
 
 Until this is set up, new quotes still appear in `/admin.html` and in Supabase → Table Editor → `quotes`.
 
+### 8. Take real payments (Stripe)
+How it works: a client accepts a producer's bid → an order is created at the bid's price →
+**Dashboard → Orders → Pay deposit** (50%) → production starts → **Pay balance** (50%).
+Card details go straight to Stripe. Keys never go in the website files except the
+publishable `pk_...` key, which is public by design.
+
+1. **Database:** Supabase → SQL Editor → paste all of `supabase/payments.sql` → **Run**.
+2. **Secret key:** Stripe → **Developers → API keys** → copy the **Secret key** (`sk_test_...` while
+   testing). Supabase → **Edge Functions → Secrets** → add `STRIPE_SECRET_KEY` with that value.
+   Optionally add `SITE_URL` = your site address.
+3. **Payment function:** Supabase → **Edge Functions → Deploy a new function → Via editor**, name it
+   `create-payment`, paste `supabase/functions/create-payment/index.ts`, keep **Verify JWT on**, deploy.
+4. **Webhook function:** deploy another one named `stripe-webhook` with
+   `supabase/functions/stripe-webhook/index.ts`, and turn **Verify JWT off** (Stripe's signature
+   protects it instead).
+5. **Tell Stripe about it:** Stripe → **Developers → Webhooks → Add endpoint**
+   `https://ousjdasnzjnurqveimmu.supabase.co/functions/v1/stripe-webhook`, events
+   `payment_intent.succeeded` and `payment_intent.payment_failed`. Copy its **Signing secret**
+   (`whsec_...`) into Supabase Edge Function Secrets as `STRIPE_WEBHOOK_SECRET`.
+6. **Test:** accept a bid on a test job, pay with card `4242 4242 4242 4242`, any future date, any CVC.
+   The order should switch to **IN PRODUCTION** within a few seconds.
+7. **Go live:** in Stripe switch off test mode, then repeat steps 2 and 5 with the live secret
+   key and a live webhook, and paste your `pk_live_...` key into `STRIPE_KEY` at the top of
+   `public/js/payments.js`. Test and live keys must match.
+
+Money is held in your Stripe account; paying producers out is done from Stripe for now
+(Stripe Connect payouts can be added later).
+
 ## Notes
 - Guests can request quotes and upload artwork without an account; files are private and only
   the uploader (if signed in) and admins can download them.
 - Product prices in `catalog.js` are "starting at" display prices; the real price is set per quote in admin.
-- Payments are not taken on the site yet — the deposit/credits screens run in demo mode (the page
-  expects a `/api/create-payment-intent` backend that doesn't exist). Send a Stripe invoice or
-  payment link for jobs until that is built.
+- Job deposits and balances are real Stripe payments once step 8 is done. Buying graphics in the
+  marketplace and buying credits are still demo screens.
 - Saved designs, collections and graphics on the profile page are stored in the visitor's browser,
   not in Supabase, so they don't follow people to another device.
 - Contact-form and notification emails go through EmailJS (service `service_4rff48n`); manage

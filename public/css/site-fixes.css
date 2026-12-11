@@ -244,3 +244,45 @@ html.light .hx-btn.ghost{background:transparent;}
 .hx-tile-sku{position:absolute;top:10px;left:12px;font-family:var(--fm);font-size:10px;letter-spacing:.16em;color:var(--muted);}
 .hx-tile-go{position:absolute;top:10px;right:12px;font-family:var(--fm);font-size:10px;letter-spacing:.16em;color:var(--white);opacity:0;transition:opacity .2s;}
 .hx-tile:hover .hx-tile-go{opacity:1;}
+
+/* ── Payments: checkout + orders ── */
+.plus-pay{position:fixed;inset:0;z-index:1000;background:rgba(10,10,10,.72);display:flex;align-items:center;justify-content:center;padding:1rem;}
+.plus-pay-box{width:100%;max-width:480px;max-height:92vh;overflow-y:auto;background:var(--bg);border:1px solid var(--white);padding:1.5rem;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%);}
+.plus-pay-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.25rem;}
+.plus-pay-kicker{font-family:var(--fm);font-size:10px;letter-spacing:.2em;color:var(--muted);margin-bottom:6px;}
+.plus-pay-title{font-family:var(--fe);font-size:28px;font-weight:500;letter-spacing:-.02em;color:var(--white);}
+.plus-pay-x{background:none;border:none;font-size:18px;color:var(--muted);cursor:pointer;}
+.plus-pay-sum{border:1px solid var(--border2);margin-bottom:1.25rem;}
+.plus-pay-row{display:flex;justify-content:space-between;gap:1rem;padding:10px 14px;border-bottom:1px dashed var(--border2);font-size:13px;}
+.plus-pay-row:last-child{border-bottom:none;}
+.plus-pay-row span{font-family:var(--fm);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+.plus-pay-row b{font-weight:500;color:var(--white);text-align:right;}
+.plus-pay-row.due{background:var(--bg3);}
+.plus-pay-row.due b{font-size:16px;}
+.plus-pay-element{min-height:60px;margin-bottom:1rem;}
+.plus-pay-loading{font-family:var(--fm);font-size:11px;letter-spacing:.1em;color:var(--muted);padding:1rem 0;}
+.plus-pay-err{display:none;font-size:13px;color:#B42318;border:1px solid #B42318;padding:10px 12px;margin-bottom:1rem;}
+.plus-pay-btn{width:100%;padding:14px;background:var(--white);color:var(--bg);border:none;font-family:var(--fm);font-size:12px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);}
+.plus-pay-btn:disabled{opacity:.45;cursor:default;}
+.plus-pay-note{font-size:11px;color:var(--muted);line-height:1.6;margin-top:.9rem;}
+
+.plus-orders{display:flex;flex-direction:column;gap:14px;}
+.plus-orders-empty{font-family:var(--fm);font-size:12px;letter-spacing:.04em;color:var(--muted);border:1px dashed var(--border2);padding:2rem;text-align:center;line-height:1.7;}
+.plus-order{border:1px solid var(--border2);background:var(--bg);padding:1.25rem;}
+.plus-order-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem;}
+.plus-order-ref{font-family:var(--fm);font-size:10px;letter-spacing:.18em;color:var(--muted);}
+.plus-order-status{font-family:var(--fm);font-size:10px;letter-spacing:.16em;padding:4px 8px;border:1px solid var(--white);color:var(--white);}
+.plus-order-status.due{background:var(--white);color:var(--bg);}
+.plus-order-status.live{border-style:dashed;}
+.plus-order-status.off{opacity:.5;}
+.plus-order-name{font-family:var(--fe);font-size:22px;font-weight:500;letter-spacing:-.02em;color:var(--white);}
+.plus-order-meta{font-size:12px;color:var(--muted);margin:.25rem 0 1rem;}
+.plus-order-money{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--border2);}
+.plus-order-money div{padding:10px 12px;border-right:1px solid var(--border2);}
+.plus-order-money div:last-child{border-right:none;}
+.plus-order-money span{display:block;font-family:var(--fm);font-size:9px;letter-spacing:.16em;color:var(--muted);margin-bottom:4px;}
+.plus-order-money b{font-weight:500;font-size:14px;color:var(--white);}
+.plus-order-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:1rem;}
+.plus-order-pay{padding:11px 18px;background:var(--white);color:var(--bg);border:none;font-family:var(--fm);font-size:11px;letter-spacing:.14em;cursor:pointer;}
+.plus-order-cancel{padding:11px 18px;background:none;color:var(--muted);border:1px solid var(--border2);font-family:var(--fm);font-size:11px;letter-spacing:.14em;cursor:pointer;}
+@media (max-width:600px){.plus-order-money{grid-template-columns:repeat(2,1fr);}.plus-order-money div:nth-child(2){border-right:none;}.plus-order-money div:nth-child(-n+2){border-bottom:1px solid var(--border2);}}
