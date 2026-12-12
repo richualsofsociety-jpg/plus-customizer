@@ -13,6 +13,19 @@
 
 create extension if not exists pgcrypto;
 
+-- Clear access rules left on these tables by any earlier setup: an old
+-- "allow everyone" rule would quietly override the private ones below.
+-- This file recreates every rule it needs.
+do $$
+declare r record;
+begin
+  for r in select policyname, tablename from pg_policies
+           where schemaname = 'public' and tablename = any (array['users','jobs','bids','contracts','messages','job_comments','contact_submissions','producer_applications','listings','reviews','ratings','collections','credit_log'])
+  loop
+    execute format('drop policy %I on public.%I', r.policyname, r.tablename);
+  end loop;
+end $$;
+
 -- ── helpers ─────────────────────────────────────────────────────────
 -- Email of the signed-in user, lower-cased ('' when signed out).
 create or replace function public.plus_me()
@@ -40,6 +53,23 @@ create table if not exists public.users (
   created_at     timestamptz not null default now(),
   updated_at     timestamptz not null default now()
 );
+-- (older copies of this table get any missing columns)
+alter table public.users add column if not exists name text;
+alter table public.users add column if not exists email text;
+alter table public.users add column if not exists role text not null default 'creator' check (role in ('creator','producer','admin'));
+alter table public.users add column if not exists handle text;
+alter table public.users add column if not exists studio text;
+alter table public.users add column if not exists specialty text;
+alter table public.users add column if not exists location text;
+alter table public.users add column if not exists bio text;
+alter table public.users add column if not exists avatar_url text;
+alter table public.users add column if not exists services jsonb;
+alter table public.users add column if not exists is_accepting boolean not null default true;
+alter table public.users add column if not exists completed_jobs integer not null default 0;
+alter table public.users add column if not exists credits integer not null default 0;
+alter table public.users add column if not exists credit_balance integer not null default 0;
+alter table public.users add column if not exists created_at timestamptz not null default now();
+alter table public.users add column if not exists updated_at timestamptz not null default now();
 
 -- Is the signed-in user a site admin? (security definer so it can read
 -- users without tripping the users policies.)
@@ -137,6 +167,29 @@ create table if not exists public.jobs (
   posted_at       timestamptz not null default now(),
   updated_at      timestamptz not null default now()
 );
+-- (older copies of this table get any missing columns)
+alter table public.jobs add column if not exists creator_id uuid references auth.users (id) on delete set null default auth.uid();
+alter table public.jobs add column if not exists customer_name text;
+alter table public.jobs add column if not exists customer_email text;
+alter table public.jobs add column if not exists title text;
+alter table public.jobs add column if not exists garment text;
+alter table public.jobs add column if not exists qty integer;
+alter table public.jobs add column if not exists method text;
+alter table public.jobs add column if not exists timeline text;
+alter table public.jobs add column if not exists budget text;
+alter table public.jobs add column if not exists color_hex text;
+alter table public.jobs add column if not exists color_name text;
+alter table public.jobs add column if not exists notes text;
+alter table public.jobs add column if not exists description text;
+alter table public.jobs add column if not exists country text;
+alter table public.jobs add column if not exists currency text default 'USD';
+alter table public.jobs add column if not exists status text not null default 'open';
+alter table public.jobs add column if not exists producer_name text;
+alter table public.jobs add column if not exists accepted_bid_id uuid;
+alter table public.jobs add column if not exists bid_count integer not null default 0;
+alter table public.jobs add column if not exists deposit_paid_at timestamptz;
+alter table public.jobs add column if not exists posted_at timestamptz not null default now();
+alter table public.jobs add column if not exists updated_at timestamptz not null default now();
 create index if not exists jobs_posted_idx on public.jobs (posted_at desc);
 
 alter table public.jobs enable row level security;
@@ -165,6 +218,16 @@ create table if not exists public.bids (
   status           text not null default 'pending',
   submitted_at     timestamptz not null default now()
 );
+-- (older copies of this table get any missing columns)
+alter table public.bids add column if not exists job_id uuid references public.jobs (id) on delete cascade;
+alter table public.bids add column if not exists bidder_id uuid references auth.users (id) on delete set null default auth.uid();
+alter table public.bids add column if not exists producer_name text;
+alter table public.bids add column if not exists producer_contact text;
+alter table public.bids add column if not exists price_per_unit numeric;
+alter table public.bids add column if not exists turnaround_days integer;
+alter table public.bids add column if not exists note text;
+alter table public.bids add column if not exists status text not null default 'pending';
+alter table public.bids add column if not exists submitted_at timestamptz not null default now();
 create index if not exists bids_job_idx on public.bids (job_id);
 
 alter table public.bids enable row level security;
@@ -221,6 +284,24 @@ create table if not exists public.contracts (
   status          text not null default 'pending_deposit',
   created_at      timestamptz not null default now()
 );
+-- (older copies of this table get any missing columns)
+alter table public.contracts add column if not exists job_id uuid references public.jobs (id) on delete set null;
+alter table public.contracts add column if not exists bid_id uuid references public.bids (id) on delete set null;
+alter table public.contracts add column if not exists client_id uuid references auth.users (id) on delete set null default auth.uid();
+alter table public.contracts add column if not exists client_name text;
+alter table public.contracts add column if not exists client_email text;
+alter table public.contracts add column if not exists producer_name text;
+alter table public.contracts add column if not exists producer_email text;
+alter table public.contracts add column if not exists garment text;
+alter table public.contracts add column if not exists qty integer;
+alter table public.contracts add column if not exists method text;
+alter table public.contracts add column if not exists price_per_unit numeric;
+alter table public.contracts add column if not exists total_amount numeric;
+alter table public.contracts add column if not exists deposit_amount numeric;
+alter table public.contracts add column if not exists balance_amount numeric;
+alter table public.contracts add column if not exists currency text default 'USD';
+alter table public.contracts add column if not exists status text not null default 'pending_deposit';
+alter table public.contracts add column if not exists created_at timestamptz not null default now();
 alter table public.contracts enable row level security;
 drop policy if exists contracts_read on public.contracts;
 create policy contracts_read on public.contracts for select to authenticated using (
@@ -248,6 +329,16 @@ create table if not exists public.messages (
   read        boolean not null default false,
   created_at  timestamptz not null default now()
 );
+-- (older copies of this table get any missing columns)
+alter table public.messages add column if not exists job_id uuid references public.jobs (id) on delete cascade;
+alter table public.messages add column if not exists bid_id uuid references public.bids (id) on delete set null;
+alter table public.messages add column if not exists sender_id uuid references auth.users (id) on delete set null default auth.uid();
+alter table public.messages add column if not exists from_name text;
+alter table public.messages add column if not exists from_email text;
+alter table public.messages add column if not exists to_email text;
+alter table public.messages add column if not exists message text;
+alter table public.messages add column if not exists read boolean not null default false;
+alter table public.messages add column if not exists created_at timestamptz not null default now();
 -- the sender is always the signed-in account, whatever the form said
 create or replace function public.plus_message_sender()
 returns trigger language plpgsql as $$
@@ -285,6 +376,13 @@ create table if not exists public.job_comments (
   message      text not null,
   created_at   timestamptz not null default now()
 );
+-- (older copies of this table get any missing columns)
+alter table public.job_comments add column if not exists job_id uuid references public.jobs (id) on delete cascade;
+alter table public.job_comments add column if not exists author_id uuid references auth.users (id) on delete set null default auth.uid();
+alter table public.job_comments add column if not exists author_name text;
+alter table public.job_comments add column if not exists author_email text;
+alter table public.job_comments add column if not exists message text;
+alter table public.job_comments add column if not exists created_at timestamptz not null default now();
 -- comments are public: don't publish the commenter's email address
 create or replace function public.plus_comment_author()
 returns trigger language plpgsql as $$
@@ -318,6 +416,15 @@ create table if not exists public.contact_submissions (
   message      text,
   submitted_at timestamptz not null default now()
 );
+-- (older copies of this table get any missing columns)
+alter table public.contact_submissions add column if not exists name text;
+alter table public.contact_submissions add column if not exists email text;
+alter table public.contact_submissions add column if not exists garment text;
+alter table public.contact_submissions add column if not exists qty text;
+alter table public.contact_submissions add column if not exists method text;
+alter table public.contact_submissions add column if not exists timeline text;
+alter table public.contact_submissions add column if not exists message text;
+alter table public.contact_submissions add column if not exists submitted_at timestamptz not null default now();
 alter table public.contact_submissions enable row level security;
 drop policy if exists contact_insert on public.contact_submissions;
 create policy contact_insert on public.contact_submissions for insert with check (true);
@@ -348,6 +455,27 @@ create table if not exists public.producer_applications (
   submitted_at    timestamptz not null default now(),
   reviewed_at     timestamptz
 );
+-- (older copies of this table get any missing columns)
+alter table public.producer_applications add column if not exists studio_name text;
+alter table public.producer_applications add column if not exists contact_name text;
+alter table public.producer_applications add column if not exists email text;
+alter table public.producer_applications add column if not exists phone text;
+alter table public.producer_applications add column if not exists instagram text;
+alter table public.producer_applications add column if not exists location text;
+alter table public.producer_applications add column if not exists country text;
+alter table public.producer_applications add column if not exists website text;
+alter table public.producer_applications add column if not exists bio text;
+alter table public.producer_applications add column if not exists services text;
+alter table public.producer_applications add column if not exists min_qty integer;
+alter table public.producer_applications add column if not exists max_qty integer;
+alter table public.producer_applications add column if not exists turnaround_days integer;
+alter table public.producer_applications add column if not exists price_range text;
+alter table public.producer_applications add column if not exists currency text;
+alter table public.producer_applications add column if not exists portfolio_links text;
+alter table public.producer_applications add column if not exists notes text;
+alter table public.producer_applications add column if not exists status text not null default 'pending';
+alter table public.producer_applications add column if not exists submitted_at timestamptz not null default now();
+alter table public.producer_applications add column if not exists reviewed_at timestamptz;
 alter table public.producer_applications enable row level security;
 drop policy if exists apps_insert on public.producer_applications;
 create policy apps_insert on public.producer_applications for insert
@@ -374,6 +502,18 @@ create table if not exists public.listings (
   status       text not null default 'active',
   created_at   timestamptz not null default now()
 );
+-- (older copies of this table get any missing columns)
+alter table public.listings add column if not exists seller_id uuid references auth.users (id) on delete set null default auth.uid();
+alter table public.listings add column if not exists seller_name text;
+alter table public.listings add column if not exists seller_email text;
+alter table public.listings add column if not exists title text;
+alter table public.listings add column if not exists description text;
+alter table public.listings add column if not exists type text;
+alter table public.listings add column if not exists category text;
+alter table public.listings add column if not exists price numeric;
+alter table public.listings add column if not exists images jsonb;
+alter table public.listings add column if not exists status text not null default 'active';
+alter table public.listings add column if not exists created_at timestamptz not null default now();
 alter table public.listings enable row level security;
 drop policy if exists listings_read on public.listings;
 create policy listings_read on public.listings for select
@@ -402,6 +542,17 @@ create table if not exists public.reviews (
   comment        text,
   created_at     timestamptz not null default now()
 );
+-- (older copies of this table get any missing columns)
+alter table public.reviews add column if not exists contract_id uuid;
+alter table public.reviews add column if not exists job_id uuid;
+alter table public.reviews add column if not exists reviewer_id uuid references auth.users (id) on delete set null default auth.uid();
+alter table public.reviews add column if not exists producer_name text;
+alter table public.reviews add column if not exists producer_id text;
+alter table public.reviews add column if not exists reviewer_name text;
+alter table public.reviews add column if not exists reviewer_email text;
+alter table public.reviews add column if not exists rating integer check (rating between 1 and 5);
+alter table public.reviews add column if not exists comment text;
+alter table public.reviews add column if not exists created_at timestamptz not null default now();
 alter table public.reviews enable row level security;
 drop policy if exists reviews_read on public.reviews;
 create policy reviews_read on public.reviews for select using (true);
@@ -417,6 +568,12 @@ create table if not exists public.ratings (
   review      jsonb,
   created_at  timestamptz not null default now()
 );
+-- (older copies of this table get any missing columns)
+alter table public.ratings add column if not exists job_id text;
+alter table public.ratings add column if not exists reviewer_id uuid references auth.users (id) on delete set null default auth.uid();
+alter table public.ratings add column if not exists target_role text;
+alter table public.ratings add column if not exists review jsonb;
+alter table public.ratings add column if not exists created_at timestamptz not null default now();
 alter table public.ratings enable row level security;
 drop policy if exists ratings_read on public.ratings;
 create policy ratings_read on public.ratings for select using (true);
@@ -443,6 +600,22 @@ create table if not exists public.collections (
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
+-- (older copies of this table get any missing columns)
+alter table public.collections add column if not exists user_id uuid references public.users (id) on delete cascade default auth.uid();
+alter table public.collections add column if not exists name text;
+alter table public.collections add column if not exists season text;
+alter table public.collections add column if not exists manifesto text;
+alter table public.collections add column if not exists bg text;
+alter table public.collections add column if not exists color1 text;
+alter table public.collections add column if not exists color2 text;
+alter table public.collections add column if not exists font text;
+alter table public.collections add column if not exists visibility text not null default 'public';
+alter table public.collections add column if not exists pieces jsonb;
+alter table public.collections add column if not exists palette jsonb;
+alter table public.collections add column if not exists tags jsonb;
+alter table public.collections add column if not exists featured boolean not null default false;
+alter table public.collections add column if not exists created_at timestamptz not null default now();
+alter table public.collections add column if not exists updated_at timestamptz not null default now();
 alter table public.collections enable row level security;
 drop policy if exists collections_read on public.collections;
 create policy collections_read on public.collections for select
@@ -461,6 +634,13 @@ create table if not exists public.credit_log (
   balance_after integer,
   created_at    timestamptz not null default now()
 );
+-- (older copies of this table get any missing columns)
+alter table public.credit_log add column if not exists user_id uuid references auth.users (id) on delete cascade default auth.uid();
+alter table public.credit_log add column if not exists type text;
+alter table public.credit_log add column if not exists amount integer;
+alter table public.credit_log add column if not exists reference_id text;
+alter table public.credit_log add column if not exists balance_after integer;
+alter table public.credit_log add column if not exists created_at timestamptz not null default now();
 alter table public.credit_log enable row level security;
 drop policy if exists credit_log_own on public.credit_log;
 create policy credit_log_own on public.credit_log for select

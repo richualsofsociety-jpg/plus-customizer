@@ -4,6 +4,19 @@
 --  Safe to run more than once.
 -- ════════════════════════════════════════════════════════════════
 
+-- Clear access rules left on these tables by any earlier setup: an old
+-- "allow everyone" rule would quietly override the private ones below.
+-- This file recreates every rule it needs.
+do $$
+declare r record;
+begin
+  for r in select policyname, tablename from pg_policies
+           where schemaname = 'public' and tablename = any (array['profiles','designs','quotes','quote_notes'])
+  loop
+    execute format('drop policy %I on public.%I', r.policyname, r.tablename);
+  end loop;
+end $$;
+
 -- ── PROFILES (one per customer account) ─────────────────────────
 create table if not exists public.profiles (
   id         uuid primary key references auth.users(id) on delete cascade,
@@ -12,6 +25,11 @@ create table if not exists public.profiles (
   is_admin   boolean not null default false,
   created_at timestamptz not null default now()
 );
+-- (older copies of this table get any missing columns)
+alter table public.profiles add column if not exists full_name text;
+alter table public.profiles add column if not exists phone text;
+alter table public.profiles add column if not exists is_admin boolean not null default false;
+alter table public.profiles add column if not exists created_at timestamptz not null default now();
 alter table public.profiles enable row level security;
 
 -- True when the signed-in user is a studio admin
@@ -61,6 +79,11 @@ create table if not exists public.designs (
   data       jsonb not null check (pg_column_size(data) < 20000),
   created_at timestamptz not null default now()
 );
+-- (older copies of this table get any missing columns)
+alter table public.designs add column if not exists user_id uuid default auth.uid() references auth.users(id) on delete cascade;
+alter table public.designs add column if not exists name text check (char_length(name) <= 200);
+alter table public.designs add column if not exists data jsonb check (pg_column_size(data) < 20000);
+alter table public.designs add column if not exists created_at timestamptz not null default now();
 create index if not exists designs_user_idx on public.designs (user_id, created_at desc);
 alter table public.designs enable row level security;
 
@@ -90,6 +113,20 @@ create table if not exists public.quotes (
   created_at        timestamptz not null default now(),
   updated_at        timestamptz not null default now()
 );
+-- (older copies of this table get any missing columns)
+alter table public.quotes add column if not exists user_id uuid references auth.users(id) on delete set null;
+alter table public.quotes add column if not exists contact_name text check (char_length(contact_name) between 1 and 200);
+alter table public.quotes add column if not exists contact_email text check (contact_email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$' and char_length(contact_email) <= 320);
+alter table public.quotes add column if not exists contact_phone text check (char_length(contact_phone) <= 50);
+alter table public.quotes add column if not exists notes text check (char_length(notes) <= 5000);
+alter table public.quotes add column if not exists design jsonb check (pg_column_size(design) < 20000);
+alter table public.quotes add column if not exists summary jsonb not null default '{}'::jsonb check (pg_column_size(summary) < 20000);
+alter table public.quotes add column if not exists status text not null default 'requested' check (status in ('requested','quoted','deposit_paid','in_production','balance_paid','shipped','cancelled'));
+alter table public.quotes add column if not exists price_cents integer check (price_cents >= 0);
+alter table public.quotes add column if not exists deposit_cents integer check (deposit_cents >= 0);
+alter table public.quotes add column if not exists amount_paid_cents integer not null default 0 check (amount_paid_cents >= 0);
+alter table public.quotes add column if not exists created_at timestamptz not null default now();
+alter table public.quotes add column if not exists updated_at timestamptz not null default now();
 create index if not exists quotes_user_idx on public.quotes (user_id, created_at desc);
 create index if not exists quotes_status_idx on public.quotes (status, created_at desc);
 alter table public.quotes enable row level security;
@@ -130,6 +167,9 @@ create table if not exists public.quote_notes (
   notes      text,
   updated_at timestamptz not null default now()
 );
+-- (older copies of this table get any missing columns)
+alter table public.quote_notes add column if not exists notes text;
+alter table public.quote_notes add column if not exists updated_at timestamptz not null default now();
 alter table public.quote_notes enable row level security;
 drop policy if exists "quote_notes: admin only" on public.quote_notes;
 create policy "quote_notes: admin only" on public.quote_notes

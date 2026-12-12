@@ -44,7 +44,8 @@ Then a new query with all of `supabase/site-schema.sql` → **Run**.
 The site reads and writes these tables straight from the browser, so the security rules in these
 two files are what keep people's emails, messages and applications private. Run both before
 sending anyone to the site. (If tables with these names already exist from an earlier setup, the
-script keeps them and only adds the security rules; check the Table Editor for missing columns.)
+scripts keep their data, add any missing columns, and replace their old access rules.
+After changing a table in these files, run `python3 tools/sql_backfill.py`.)
 
 ### 3. Point Supabase at your site
 Supabase → **Authentication → URL Configuration**:
