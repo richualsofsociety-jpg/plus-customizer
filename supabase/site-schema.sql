@@ -99,6 +99,14 @@ drop trigger if exists plus_on_auth_user_created on auth.users;
 create trigger plus_on_auth_user_created
   after insert on auth.users for each row execute function public.plus_handle_new_user();
 
+-- Accounts made before this script ran get their row too
+insert into public.users (id, email, name, role)
+select id, email,
+       coalesce(nullif(raw_user_meta_data ->> 'name', ''), split_part(email, '@', 1)),
+       case when raw_user_meta_data ->> 'role' = 'producer' then 'producer' else 'creator' end
+from auth.users
+on conflict (id) do nothing;
+
 -- Members may edit their profile, but not their role, email, credits or
 -- job count. Becoming a producer goes through the application → admin.
 create or replace function public.plus_users_guard()
