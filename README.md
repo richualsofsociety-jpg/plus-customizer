@@ -12,6 +12,7 @@ public/            ← the website (this is what Netlify serves)
   js/site-fixes.js   repairs + security for index.html (accounts, admin lock, safe rendering)
   js/payments.js     Stripe checkout for deposits/balances + the dashboard Orders tab
   js/mockups.js      the garment mockups (drawn in code, any colour)
+  js/requests.js     "Get It Made" production request form + the admin REQUESTS tab
   js/config.js       Supabase URL + anon key for the studio
   js/catalog.js      studio garments, colors, options, prices  ← edit this
 site/original.html   the site exactly as it was handed over
@@ -20,9 +21,11 @@ supabase/
   schema.sql         studio tables: profiles, designs, quotes, artwork storage (run first)
   site-schema.sql    marketplace tables: users, jobs, bids, messages, … (run second)
   payments.sql       payment rules: prices come from bids, only Stripe marks orders paid (run third)
+  requests.sql       production requests, the sourcing sheet and the private "requests" file bucket (run fourth)
   functions/create-payment/     starts a Stripe payment for an order (server decides the amount)
   functions/stripe-webhook/     Stripe confirms the payment → order marked paid
   functions/notify-new-quote/   optional email alerts
+  functions/notify-request/     email alert + customer confirmation for each production request
 shopify/             the original Shopify section (not used by the site)
 ```
 
@@ -116,6 +119,23 @@ publishable `pk_...` key, which is public by design.
 
 Money is held in your Stripe account; paying producers out is done from Stripe for now
 (Stripe Connect payouts can be added later).
+
+### 9. Production requests ("Get It Made")
+Customers fill in a 6-step form (project → garment → sizes → decoration → files & timing →
+contact) from **Get It Made** in the top bar, the homepage, any product page, or the Design
+Studio. No account needed. Their photos and artwork upload to a private bucket.
+You work them in **ADMIN → REQUESTS**: spec sheet, files, a sourcing sheet (supplier, unit cost,
+qty, lead time, status) that works out cost, margin and a suggested quote, plus
+**Copy supplier brief** (the spec without the customer's details, ready to send to suppliers).
+
+1. **Database:** Supabase → SQL Editor → paste all of `supabase/requests.sql` → **Run**.
+2. **Optional email alerts** (needs Resend, step 6): deploy a function named `notify-request` with
+   `supabase/functions/notify-request/index.ts`, **Verify JWT off**; add the secrets from step 7
+   (`RESEND_API_KEY`, `NOTIFY_EMAIL`, `FROM_EMAIL`, `WEBHOOK_SECRET`, `SITE_URL`); then
+   **Database → Webhooks → Create**: table `production_requests`, event **Insert**, type
+   **Supabase Edge Function** → `notify-request`, header `x-webhook-secret` = your `WEBHOOK_SECRET`.
+
+Without step 2, requests still appear in **ADMIN → REQUESTS** (with a count of new ones).
 
 ## Notes
 - Guests can request quotes and upload artwork without an account; files are private and only

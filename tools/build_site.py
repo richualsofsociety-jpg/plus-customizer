@@ -21,7 +21,7 @@ rep('<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min
     '<script src="/vendor/emailjs.min.js"></script>')
 rep('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>',
     '<script src="/vendor/supabase.js"></script>')
-rep('</head>', '<link rel="stylesheet" href="/css/site-fixes.css">\n</head>')
+rep('</head>', '<link rel="stylesheet" href="/css/site-fixes.css">\n<link rel="stylesheet" href="/css/requests.css">\n</head>')
 
 # 2. Hidden duplicates of the profile-page sign-in/sign-up inputs. They came
 #    first in the page, so getElementById() returned these empty fields and the
@@ -110,7 +110,7 @@ rep('family=DM+Mono:wght@400;500&display=swap', 'family=DM+Mono:wght@400;500&fam
 # 10. Repairs and hardening that run after the page's own script.
 # A stray creator-tab button that reuses the producer tab's id
 rep('              <button class="ptab"    id="ptab-portfolio" onclick="showCreatorTab(\'portfolio\')">Portfolio</button>\n', '')
-rep('</body>', '<script src="/js/mockups.js"></script>\n<script src="/js/site-fixes.js"></script>\n<script src="/js/payments.js"></script>\n</body>')
+rep('</body>', '<script src="/js/mockups.js"></script>\n<script src="/js/site-fixes.js"></script>\n<script src="/js/payments.js"></script>\n<script src="/js/requests.js"></script>\n</body>')
 
 (root / 'public/index.html').write_text(s)
 print('wrote public/index.html', len(s), 'bytes')
