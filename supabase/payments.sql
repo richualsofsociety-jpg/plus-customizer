@@ -68,7 +68,8 @@ create or replace function public.plus_contract_guard()
 returns trigger language plpgsql as $$
 begin
   new.updated_at := now();
-  if auth.uid() is null then return new; end if;  -- the webhook (service role)
+  -- the webhook (service role), or paying with tokens (tokens.sql)
+  if auth.uid() is null or current_setting('plus.trusted', true) = 'on' then return new; end if;
 
   new.client_id := old.client_id;  new.job_id := old.job_id;  new.bid_id := old.bid_id;
   new.qty := old.qty;  new.price_per_unit := old.price_per_unit;
@@ -92,7 +93,7 @@ create trigger plus_contract_guard before update on public.contracts
 create or replace function public.plus_job_payment_guard()
 returns trigger language plpgsql as $$
 begin
-  if auth.uid() is null then return new; end if;
+  if auth.uid() is null or current_setting('plus.trusted', true) = 'on' then return new; end if;
   new.deposit_paid_at := old.deposit_paid_at;
   if new.status in ('in_production', 'complete') and new.status is distinct from old.status then
     new.status := old.status;

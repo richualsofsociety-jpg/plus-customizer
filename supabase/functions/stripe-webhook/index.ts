@@ -1,5 +1,6 @@
 // Supabase Edge Function: Stripe tells us when a payment went through.
-// This is the ONLY place that marks a deposit or balance as paid.
+// This is the ONLY place that marks a card payment as paid: order deposits
+// and balances, and P.L.U.S. Tokens (credited, or the gift sent).
 //
 // Secrets (Supabase → Edge Functions → Secrets):
 //   STRIPE_SECRET_KEY       same key as create-payment
@@ -32,11 +33,21 @@ Deno.serve(async (req) => {
   if (event.type !== "payment_intent.succeeded") return new Response("ignored");
 
   const pi = event.data.object as Stripe.PaymentIntent;
+  const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
+
+  if (pi.metadata?.kind === "tokens" && pi.metadata?.token_order_id) {
+    const { data, error } = await db.rpc("plus_token_order_paid", {
+      p_order: pi.metadata.token_order_id, p_amount: pi.amount_received, p_currency: pi.currency, p_intent: pi.id,
+    });
+    if (error) { console.error("tokens", error.message); return new Response("tokens: " + error.message, { status: 500 }); }
+    if (data === "amount mismatch") return new Response("amount mismatch", { status: 400 });
+    return new Response("tokens: " + data);
+  }
+
   const contractId = pi.metadata?.contract_id;
   const kind = pi.metadata?.kind;
   if (!contractId || (kind !== "deposit" && kind !== "balance")) return new Response("not a P.L.U.S. order");
 
-  const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
   const { data: c } = await db.from("contracts").select("*").eq("id", contractId).maybeSingle();
   if (!c) return new Response("order not found", { status: 404 });
 

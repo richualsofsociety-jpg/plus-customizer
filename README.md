@@ -13,6 +13,7 @@ public/            ← the website (this is what Netlify serves)
   js/payments.js     Stripe checkout for deposits/balances + the dashboard Orders tab
   js/mockups.js      the garment mockups (drawn in code, any colour)
   js/requests.js     "Get It Made" production request form + the admin REQUESTS tab
+  js/tokens.js       P.L.U.S. Tokens: top up, gift cards, redeem, pay orders with tokens + the admin TOKENS tab
   js/config.js       Supabase URL + anon key for the studio
   js/catalog.js      studio garments, colors, options, prices  ← edit this
 site/original.html   the site exactly as it was handed over
@@ -22,10 +23,12 @@ supabase/
   site-schema.sql    marketplace tables: users, jobs, bids, messages, … (run second)
   payments.sql       payment rules: prices come from bids, only Stripe marks orders paid (run third)
   requests.sql       production requests, the sourcing sheet and the private "requests" file bucket (run fourth)
+  tokens.sql         P.L.U.S. Tokens: balances, gifts, token purchases (run fifth)
   functions/create-payment/     starts a Stripe payment for an order (server decides the amount)
   functions/stripe-webhook/     Stripe confirms the payment → order marked paid
   functions/notify-new-quote/   optional email alerts
   functions/notify-request/     email alert + customer confirmation for each production request
+  functions/notify-gift/        emails a token gift card to the person it's for
 shopify/             the original Shopify section (not used by the site)
 ```
 
@@ -136,6 +139,33 @@ qty, lead time, status) that works out cost, margin and a suggested quote, plus
    **Supabase Edge Function** → `notify-request`, header `x-webhook-secret` = your `WEBHOOK_SECRET`.
 
 Without step 2, requests still appear in **ADMIN → REQUESTS** (with a count of new ones).
+
+### 10. P.L.U.S. Tokens (credit + gifts)
+**1 token = $1** of P.L.U.S. credit. From **Tokens** in the top bar people can:
+- **Top up** their own balance by card (Stripe).
+- **Send a gift** to anyone's email: pick an amount, write a note, choose a card style, attach their
+  Design Studio design, and pay by card or from their own balance. They get a claim link to share.
+- **Redeem a code**: the claim link opens the gift card; signing in adds the tokens to their balance.
+- **Pay with tokens**: in **Dashboard → Orders**, a deposit or balance can be paid with tokens.
+- Unclaimed gifts can be cancelled from the history; the tokens go back to the sender.
+
+You see everything in **ADMIN → TOKENS** (sales, balances, gifts, spending) and can give or take back
+tokens there (refunds, promos, welcome credit).
+
+1. **Database:** Supabase → SQL Editor → paste all of `supabase/tokens.sql` → **Run**.
+   (Run `payments.sql` and `requests.sql` first if you haven't.)
+2. **Redeploy** `create-payment` and `stripe-webhook` with the new code from
+   `supabase/functions/…/index.ts` (they now handle token purchases too). Same settings as before.
+3. **Optional gift emails** (needs Resend, step 6): deploy `notify-gift` from
+   `supabase/functions/notify-gift/index.ts`, **Verify JWT off**, secrets `RESEND_API_KEY`,
+   `FROM_EMAIL`, `WEBHOOK_SECRET`, `SITE_URL`; then **Database → Webhooks → Create**: table
+   `token_gifts`, events **Insert** and **Update**, type **Supabase Edge Function** → `notify-gift`,
+   header `x-webhook-secret` = your `WEBHOOK_SECRET`. Then set `GIFT_EMAILS = true` at the top of
+   `public/js/tokens.js` so the site says "we emailed them".
+
+Without step 3, gifts still work: the sender gets a claim link to send themselves.
+Tokens never expire. California law lets people cash out gift balances under $10 if they ask,
+so handle those requests through ADMIN → TOKENS (take back) plus a Stripe refund.
 
 ## Notes
 - Guests can request quotes and upload artwork without an account; files are private and only

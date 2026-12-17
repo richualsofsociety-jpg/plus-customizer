@@ -1,9 +1,14 @@
-// Supabase Edge Function: starts a Stripe payment for a contract.
+// Supabase Edge Function: starts a Stripe payment for a contract, or for
+// P.L.U.S. Tokens.
 //
-// The browser sends only { contract_id, kind: "deposit" | "balance" }.
+// Orders: the browser sends only { contract_id, kind: "deposit" | "balance" }.
 // The amount is read from the contract in the database (which takes its
 // price from the producer's bid), so nobody can pay less than they owe.
 // Only the client who accepted the bid can pay for it.
+//
+// Tokens: { kind: "tokens", tokens: 5–2000, gift?: { email, name, message,
+// design, theme, sender_name } }. 1 token = $1. Tokens are only credited
+// (or the gift only sent) when Stripe confirms the payment (stripe-webhook).
 //
 // Secrets (Supabase → Edge Functions → Secrets):
 //   STRIPE_SECRET_KEY   sk_test_... / sk_live_... from Stripe → Developers → API keys
@@ -39,11 +44,54 @@ Deno.serve(async (req) => {
   if (!user) return reply({ error: "Please sign in again." }, 401);
 
   const body = await req.json().catch(() => ({}));
+  const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
+
+  if (body.kind === "tokens") {
+    const tokens = Number(body.tokens);
+    if (!Number.isInteger(tokens) || tokens < 5 || tokens > 2000) return reply({ error: "Buy between 5 and 2,000 tokens." }, 400);
+    const cents = tokens * 100;
+    let giftId: string | null = null;
+    if (body.gift) {
+      const g = body.gift;
+      const email = String(g.email ?? "").trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 320) return reply({ error: "Enter a valid email for who it's for." }, 400);
+      if (email === String(user.email ?? "").toLowerCase()) return reply({ error: "That's your own email: buy tokens for yourself instead." }, 400);
+      const design = g.design && typeof g.design === "object" ? g.design : null;
+      if (design && JSON.stringify(design).length > 3000) return reply({ error: "That design is too big to attach." }, 400);
+      const { data: gift, error } = await db.from("token_gifts").insert({
+        sender_id: user.id,
+        sender_name: String(g.sender_name ?? "").trim().slice(0, 100) || null,
+        recipient_name: String(g.name ?? "").trim().slice(0, 100) || null,
+        recipient_email: email,
+        cents,
+        message: String(g.message ?? "").trim().slice(0, 500) || null,
+        design,
+        theme: ["cement", "black", "paper", "blueprint"].includes(g.theme) ? g.theme : "cement",
+        funded_by: "card",
+        status: "pending_payment",
+      }).select("id").single();
+      if (error) return reply({ error: "Couldn't start the gift: " + error.message }, 500);
+      giftId = gift.id;
+    }
+    const { data: order, error: oerr } = await db.from("token_orders")
+      .insert({ buyer_id: user.id, cents, gift_id: giftId }).select("id").single();
+    if (oerr) return reply({ error: "Couldn't start the purchase: " + oerr.message }, 500);
+    const pi = await stripe.paymentIntents.create({
+      amount: cents,
+      currency: "usd",
+      automatic_payment_methods: { enabled: true },
+      receipt_email: user.email ?? undefined,
+      description: giftId ? `P.L.U.S. Tokens gift — ${tokens} tokens` : `P.L.U.S. Tokens — ${tokens} tokens`,
+      metadata: { kind: "tokens", token_order_id: order.id, gift_id: giftId ?? "", buyer_id: user.id },
+    });
+    await db.from("token_orders").update({ stripe_payment_intent: pi.id }).eq("id", order.id);
+    return reply({ clientSecret: pi.client_secret, amount: cents, currency: "usd", order_id: order.id, gift_id: giftId });
+  }
+
   const contractId = String(body.contract_id ?? "");
   const kind = body.kind === "balance" ? "balance" : "deposit";
   if (!/^[0-9a-f-]{36}$/i.test(contractId)) return reply({ error: "Unknown order." }, 400);
 
-  const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
   const { data: c } = await db.from("contracts").select("*").eq("id", contractId).maybeSingle();
   if (!c || c.client_id !== user.id) return reply({ error: "Order not found." }, 404);
 

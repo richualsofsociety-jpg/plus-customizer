@@ -29,6 +29,7 @@
     if (!stripe && window.Stripe && /^pk_(test|live)_/.test(PK)) stripe = window.Stripe(PK);
     return stripe;
   }
+  window.plusStripe = getStripeClient;   // shared with tokens.js
   var sb = function () { return typeof getSupabase === 'function' ? getSupabase() : null; };
   var toast = function (m) { if (typeof showToast === 'function') showToast(m); };
   var signedIn = window.plusWhenSignedIn || function (fn) { fn(); };
@@ -266,11 +267,20 @@
         var mine = (o.client_email || '').toLowerCase() === me;
         var s = STATUS[o.status] || [String(o.status || '').toUpperCase(), ''];
         var actions = '';
+        // tokens.js keeps the signed-in person's token balance (in cents) here
+        var tokenBtn = function (kind, amt) {
+          var cents = Math.round(Number(amt || 0) * 100);
+          return (typeof window.plusTokenCents === 'number' && window.plusTokenCents >= cents && cents > 0 &&
+                  String(o.currency || 'USD').toUpperCase() === 'USD')
+            ? '<button class="plus-order-tokens" onclick="plusPayWithTokens(\'' + esc(o.id) + '\',\'' + kind + '\')">◆ PAY WITH TOKENS</button>' : '';
+        };
         if (mine && o.status === 'pending_deposit') {
           actions = '<button class="plus-order-pay" onclick="plusOpenPay(\'' + esc(o.id) + '\',\'deposit\')">PAY DEPOSIT ' + money(o.deposit_amount, o.currency) + ' →</button>' +
+                    tokenBtn('deposit', o.deposit_amount) +
                     '<button class="plus-order-cancel" onclick="plusCancelOrder(\'' + esc(o.id) + '\')">CANCEL</button>';
         } else if (mine && o.status === 'deposit_paid') {
-          actions = '<button class="plus-order-pay" onclick="plusOpenPay(\'' + esc(o.id) + '\',\'balance\')">PAY BALANCE ' + money(o.balance_amount, o.currency) + ' →</button>';
+          actions = '<button class="plus-order-pay" onclick="plusOpenPay(\'' + esc(o.id) + '\',\'balance\')">PAY BALANCE ' + money(o.balance_amount, o.currency) + ' →</button>' +
+                    tokenBtn('balance', o.balance_amount);
         }
         return '<div class="plus-order">' +
           '<div class="plus-order-top"><span class="plus-order-ref">ORDER_' + esc(String(o.id).slice(0, 8).toUpperCase()) + '</span>' +
