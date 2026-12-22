@@ -21,7 +21,12 @@ rep('<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min
     '<script src="/vendor/emailjs.min.js"></script>')
 rep('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>',
     '<script src="/vendor/supabase.js"></script>')
-rep('</head>', '<link rel="stylesheet" href="/css/site-fixes.css">\n<link rel="stylesheet" href="/css/requests.css">\n<link rel="stylesheet" href="/css/tokens.css">\n</head>')
+# Meta Pixel: respect the browser's Global Privacy Control opt-out (and a site opt-out flag)
+rep("<script>\n!function(f,b,e,v,n,t,s){if(f.fbq)return;",
+    "<script>\nif(!(navigator.globalPrivacyControl||localStorage.getItem('plus_no_tracking')))\n!function(f,b,e,v,n,t,s){if(f.fbq)return;")
+rep("fbq('init', '620249220836024');\nfbq('track', 'PageView');",
+    "if(window.fbq){fbq('init', '620249220836024');\nfbq('track', 'PageView');}")
+rep('</head>', '<link rel="stylesheet" href="/css/site-fixes.css">\n<link rel="stylesheet" href="/css/requests.css">\n<link rel="stylesheet" href="/css/tokens.css">\n<link rel="stylesheet" href="/css/trust.css">\n</head>')
 
 # 2. Hidden duplicates of the profile-page sign-in/sign-up inputs. They came
 #    first in the page, so getElementById() returned these empty fields and the
@@ -110,7 +115,12 @@ rep('family=DM+Mono:wght@400;500&display=swap', 'family=DM+Mono:wght@400;500&fam
 # 10. Repairs and hardening that run after the page's own script.
 # A stray creator-tab button that reuses the producer tab's id
 rep('              <button class="ptab"    id="ptab-portfolio" onclick="showCreatorTab(\'portfolio\')">Portfolio</button>\n', '')
-rep('</body>', '<script src="/js/mockups.js"></script>\n<script src="/js/site-fixes.js"></script>\n<script src="/js/payments.js"></script>\n<script src="/js/requests.js"></script>\n<script src="/js/tokens.js"></script>\n</body>')
+# Confirmation screens (trust.js) instead of a small toast after posting a job / sending a bid
+rep("showToast('Job posted! Producers can now bid. ✦');",
+    "if(window.plusJobPosted){plusJobPosted(job, insertBody);}else{showToast('Job posted! Producers can now bid. ✦');}")
+rep("showToast('Bid submitted! The customer will be notified. ✦');",
+    "if(window.plusBidSent){plusBidSent(bid);}else{showToast('Bid submitted! The customer will be notified. ✦');}")
+rep('</body>', '<script src="/js/mockups.js"></script>\n<script src="/js/site-fixes.js"></script>\n<script src="/js/payments.js"></script>\n<script src="/js/requests.js"></script>\n<script src="/js/tokens.js"></script>\n<script src="/js/trust.js"></script>\n</body>')
 
 (root / 'public/index.html').write_text(s)
 print('wrote public/index.html', len(s), 'bytes')

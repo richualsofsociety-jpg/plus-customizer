@@ -3,13 +3,14 @@
 <head>
 <!-- Meta Pixel -->
 <script>
+if(!(navigator.globalPrivacyControl||localStorage.getItem('plus_no_tracking')))
 !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
 n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
 n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
 document,'script','https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '620249220836024');
-fbq('track', 'PageView');
+if(window.fbq){fbq('init', '620249220836024');
+fbq('track', 'PageView');}
 </script>
 <noscript><img height="1" width="1" style="display:none"
 src="https://www.facebook.com/tr?id=620249220836024&ev=PageView&noscript=1"/></noscript>
@@ -991,6 +992,7 @@ html:not(.light) .mcanvas{background:#1A1917;background-image:linear-gradient(rg
 <link rel="stylesheet" href="/css/site-fixes.css">
 <link rel="stylesheet" href="/css/requests.css">
 <link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/trust.css">
 </head>
 <body>
 
@@ -8319,7 +8321,7 @@ async function submitJobPost(){
     // Always show success and close — don't block on Supabase
     clearTimeout(safetyTimer);
     closeJobPostForm();
-    showToast('Job posted! Producers can now bid. ✦');
+    if(window.plusJobPosted){plusJobPosted(job, insertBody);}else{showToast('Job posted! Producers can now bid. ✦');}
     if(btn){ btn.textContent='START PROJECT FOR BIDS →'; btn.disabled=false; }
 
     // Non-blocking email to admin
@@ -8454,7 +8456,7 @@ async function submitBid(){
 
   // Always succeed UI-side
   closeBidModal();
-  showToast('Bid submitted! The customer will be notified. ✦');
+  if(window.plusBidSent){plusBidSent(bid);}else{showToast('Bid submitted! The customer will be notified. ✦');}
   if(btn){ btn.textContent='SUBMIT BID →'; btn.disabled=false; }
 
   // Non-blocking email — notify the job poster
@@ -8485,5 +8487,6 @@ async function submitBid(){
 <script src="/js/payments.js"></script>
 <script src="/js/requests.js"></script>
 <script src="/js/tokens.js"></script>
+<script src="/js/trust.js"></script>
 </body>
 </html>
