@@ -993,6 +993,7 @@ html:not(.light) .mcanvas{background:#1A1917;background-image:linear-gradient(rg
 <link rel="stylesheet" href="/css/requests.css">
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/trust.css">
+<link rel="stylesheet" href="/css/hero-reel.css">
 </head>
 <body>
 
@@ -1118,6 +1119,11 @@ html:not(.light) .mcanvas{background:#1A1917;background-image:linear-gradient(rg
       <button class="hx-btn" onclick="requireAuthThenPost()">▸ START YOUR PROJECT</button>
       <button class="hx-btn ghost" onclick="showPage('producers')">BROWSE PRODUCERS</button>
     </div>
+    <figure class="hx-reel-wrap" aria-label="P.L.U.S. in 12 seconds: design it, post it, get it made">
+      <div id="hx-reel" role="img" aria-label="A hoodie changes colorways and gets a PLUS LA print, the job is posted and a verified studio's bid is accepted, then 50 pieces come off the production line."></div>
+      <button type="button" id="hx-reel-btn" class="hx-reel-btn" aria-label="Pause video">❚❚</button>
+      <figcaption class="hx-reel-cap"><span>▸ DESIGN IT · POST IT · GET IT MADE</span><span>0:12 LOOP</span></figcaption>
+    </figure>
     <div class="hx-stats">
       <div><div class="hx-lbl">// OPEN PROJECTS</div><div id="home-stat-jobs" class="hx-num gold">—</div></div>
       <div><div class="hx-lbl">// PRODUCERS</div><div id="home-stat-producers" class="hx-num">—</div></div>
@@ -8488,5 +8494,6 @@ async function submitBid(){
 <script src="/js/requests.js"></script>
 <script src="/js/tokens.js"></script>
 <script src="/js/trust.js"></script>
+<script src="/js/hero-reel.js"></script>
 </body>
 </html>

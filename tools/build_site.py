@@ -26,7 +26,7 @@ rep("<script>\n!function(f,b,e,v,n,t,s){if(f.fbq)return;",
     "<script>\nif(!(navigator.globalPrivacyControl||localStorage.getItem('plus_no_tracking')))\n!function(f,b,e,v,n,t,s){if(f.fbq)return;")
 rep("fbq('init', '620249220836024');\nfbq('track', 'PageView');",
     "if(window.fbq){fbq('init', '620249220836024');\nfbq('track', 'PageView');}")
-rep('</head>', '<link rel="stylesheet" href="/css/site-fixes.css">\n<link rel="stylesheet" href="/css/requests.css">\n<link rel="stylesheet" href="/css/tokens.css">\n<link rel="stylesheet" href="/css/trust.css">\n</head>')
+rep('</head>', '<link rel="stylesheet" href="/css/site-fixes.css">\n<link rel="stylesheet" href="/css/requests.css">\n<link rel="stylesheet" href="/css/tokens.css">\n<link rel="stylesheet" href="/css/trust.css">\n<link rel="stylesheet" href="/css/hero-reel.css">\n</head>')
 
 # 2. Hidden duplicates of the profile-page sign-in/sign-up inputs. They came
 #    first in the page, so getElementById() returned these empty fields and the
@@ -115,12 +115,20 @@ rep('family=DM+Mono:wght@400;500&display=swap', 'family=DM+Mono:wght@400;500&fam
 # 10. Repairs and hardening that run after the page's own script.
 # A stray creator-tab button that reuses the producer tab's id
 rep('              <button class="ptab"    id="ptab-portfolio" onclick="showCreatorTab(\'portfolio\')">Portfolio</button>\n', '')
+# Hero reel (hero-reel.js): a looping motion piece under the hero buttons
+rep('''    <div class="hx-stats">''', '''    <figure class="hx-reel-wrap" aria-label="P.L.U.S. in 12 seconds: design it, post it, get it made">
+      <div id="hx-reel" role="img" aria-label="A hoodie changes colorways and gets a PLUS LA print, the job is posted and a verified studio's bid is accepted, then 50 pieces come off the production line."></div>
+      <button type="button" id="hx-reel-btn" class="hx-reel-btn" aria-label="Pause video">❚❚</button>
+      <figcaption class="hx-reel-cap"><span>▸ DESIGN IT · POST IT · GET IT MADE</span><span>0:12 LOOP</span></figcaption>
+    </figure>
+    <div class="hx-stats">''')
+
 # Confirmation screens (trust.js) instead of a small toast after posting a job / sending a bid
 rep("showToast('Job posted! Producers can now bid. ✦');",
     "if(window.plusJobPosted){plusJobPosted(job, insertBody);}else{showToast('Job posted! Producers can now bid. ✦');}")
 rep("showToast('Bid submitted! The customer will be notified. ✦');",
     "if(window.plusBidSent){plusBidSent(bid);}else{showToast('Bid submitted! The customer will be notified. ✦');}")
-rep('</body>', '<script src="/js/mockups.js"></script>\n<script src="/js/site-fixes.js"></script>\n<script src="/js/payments.js"></script>\n<script src="/js/requests.js"></script>\n<script src="/js/tokens.js"></script>\n<script src="/js/trust.js"></script>\n</body>')
+rep('</body>', '<script src="/js/mockups.js"></script>\n<script src="/js/site-fixes.js"></script>\n<script src="/js/payments.js"></script>\n<script src="/js/requests.js"></script>\n<script src="/js/tokens.js"></script>\n<script src="/js/trust.js"></script>\n<script src="/js/hero-reel.js"></script>\n</body>')
 
 (root / 'public/index.html').write_text(s)
 print('wrote public/index.html', len(s), 'bytes')

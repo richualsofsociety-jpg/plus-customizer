@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P.L.U.S. reel</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/hero-reel.css">
+<style>html,body{margin:0;background:#111;}#r{width:100vw;max-width:calc(100vh * 16 / 9);margin:0 auto;}body.render #r{max-width:none;}</style>
+</head>
+<body>
+<div id="r"></div>
+<script src="/js/mockups.js"></script>
+<script src="/js/hero-reel.js"></script>
+<script>
+  var render = /[?&]render=1/.test(location.search);
+  if (render) document.body.classList.add('render');
+  window.reel = PLUSReel.mount(document.getElementById('r'), { autoplay: !render });
+  var m = location.search.match(/[?&]t=([\d.]+)/); if (m) { reel.pause(); reel.seek(+m[1]); }
+</script>
+</body>
+</html>

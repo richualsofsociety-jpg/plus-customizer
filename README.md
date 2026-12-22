@@ -14,6 +14,7 @@ public/            ← the website (this is what Netlify serves)
   js/mockups.js      the garment mockups (drawn in code, any colour)
   js/requests.js     "Get It Made" production request form + the admin REQUESTS tab
   js/trust.js        confirmations, "Your projects & bids", verified producers, roles, footer, Privacy + Terms
+  js/hero-reel.js    the 12-second homepage hero video, drawn in code (reel.html plays it full screen)
   js/tokens.js       P.L.U.S. Tokens: top up, gift cards, redeem, pay orders with tokens + the admin TOKENS tab
   js/config.js       Supabase URL + anon key for the studio
   js/catalog.js      studio garments, colors, options, prices  ← edit this
@@ -191,6 +192,20 @@ so handle those requests through ADMIN → TOKENS (take back) plus a Stripe refu
    `x-webhook-secret` = your `WEBHOOK_SECRET`:
    `jobs` (Insert), `bids` (Insert), `contracts` (Insert) and `contracts` (Update).
    Then set `MARKETPLACE_EMAILS = true` at the top of `public/js/trust.js`.
+
+### 12. Hero video
+The homepage hero plays a 12-second loop: **Design it** (a hoodie runs through colorways and gets a
+PLUS LA print) → **Post it** (the job card, bids come in, the verified bid is accepted) → **Get it made**
+(the production line counts to 50) → the [P.L.U.S.] end card. It is drawn in code from the site's
+garment mockups, so it is sharp at any size, weighs almost nothing, pauses when scrolled away, has a
+pause button and stays still for visitors who turn on "reduce motion".
+
+- `media/plus-hero-reel-1080p.mp4`: the same reel as a 1920×1080 video for Instagram, TikTok, ads.
+- `/reel.html` plays it full screen (good for screen-recording or a display in the studio).
+- To change the words, colors or garments, edit the top of `public/js/hero-reel.js`
+  (`COLORS`, `PRINT`, `LINE`, `BIDS`).
+- When you have real footage: put `hero.mp4` in `public/media/` and replace the `<div id="hx-reel">`
+  in the hero with `<video src="/media/hero.mp4" autoplay muted loop playsinline></video>`.
 
 ## Notes
 - Guests can request quotes and upload artwork without an account; files are private and only
