@@ -26,7 +26,7 @@ rep("<script>\n!function(f,b,e,v,n,t,s){if(f.fbq)return;",
     "<script>\nif(!(navigator.globalPrivacyControl||localStorage.getItem('plus_no_tracking')))\n!function(f,b,e,v,n,t,s){if(f.fbq)return;")
 rep("fbq('init', '620249220836024');\nfbq('track', 'PageView');",
     "if(window.fbq){fbq('init', '620249220836024');\nfbq('track', 'PageView');}")
-rep('</head>', '<link rel="stylesheet" href="/css/site-fixes.css">\n<link rel="stylesheet" href="/css/requests.css">\n<link rel="stylesheet" href="/css/tokens.css">\n<link rel="stylesheet" href="/css/trust.css">\n<link rel="stylesheet" href="/css/hero-reel.css">\n</head>')
+rep('</head>', '<link rel="stylesheet" href="/css/site-fixes.css">\n<link rel="stylesheet" href="/css/requests.css">\n<link rel="stylesheet" href="/css/tokens.css">\n<link rel="stylesheet" href="/css/trust.css">\n<link rel="stylesheet" href="/css/hero-reel.css">\n<link rel="stylesheet" href="/css/work.css">\n</head>')
 
 # 2. Hidden duplicates of the profile-page sign-in/sign-up inputs. They came
 #    first in the page, so getElementById() returned these empty fields and the
@@ -115,6 +115,24 @@ rep('family=DM+Mono:wght@400;500&display=swap', 'family=DM+Mono:wght@400;500&fam
 # 10. Repairs and hardening that run after the page's own script.
 # A stray creator-tab button that reuses the producer tab's id
 rep('              <button class="ptab"    id="ptab-portfolio" onclick="showCreatorTab(\'portfolio\')">Portfolio</button>\n', '')
+# Brand logo (img/): nav, tab icon, link previews
+rep('''<div class="nav-logo" onclick="showPage('home')" style="cursor:pointer;">P.L.U.S.<sup style="font-size:8px;">&#8482;</sup></div>''',
+    '''<div class="nav-logo nav-logo-img" onclick="showPage('home')" style="cursor:pointer;" role="link" aria-label="P.L.U.S. People Like Us Studios, home"><img class="nl-mark" src="/img/logo-mark.png" alt="" width="34" height="25"><img class="nl-word" src="/img/logo-plus.png" alt="P.L.U.S." width="92" height="10"></div>''')
+rep('''<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23000'/><text x='16' y='23' font-family='Arial Black' font-size='20' fill='%23C9A84C' text-anchor='middle'>P</text></svg>">''',
+    '''<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<meta name="theme-color" content="#F4F2EE">
+<meta property="og:type" content="website">
+<meta property="og:title" content="P.L.U.S. | People Like Us Studios">
+<meta property="og:description" content="Design / Production / Printing / Direction. Design your piece and get it made by verified studios. Hollywood, CA.">
+<meta property="og:image" content="/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">''')
+
+# "What we make" lookbook + Dream/Decide/Design banner (site/work-section.html)
+_work = (pathlib.Path(__file__).resolve().parent.parent / 'site' / 'work-section.html').read_text()
+rep('''  <!-- Two sides: design + production -->''', _work + '''  <!-- Two sides: design + production -->''')
+
 # Hero reel (hero-reel.js): a looping motion piece under the hero buttons
 rep('''    <div class="hx-stats">''', '''    <figure class="hx-reel-wrap" aria-label="P.L.U.S. in 12 seconds: design it, post it, get it made">
       <div id="hx-reel" role="img" aria-label="A hoodie changes colorways and gets a PLUS LA print, the job is posted and a verified studio's bid is accepted, then 50 pieces come off the production line."></div>
@@ -128,7 +146,7 @@ rep("showToast('Job posted! Producers can now bid. ✦');",
     "if(window.plusJobPosted){plusJobPosted(job, insertBody);}else{showToast('Job posted! Producers can now bid. ✦');}")
 rep("showToast('Bid submitted! The customer will be notified. ✦');",
     "if(window.plusBidSent){plusBidSent(bid);}else{showToast('Bid submitted! The customer will be notified. ✦');}")
-rep('</body>', '<script src="/js/mockups.js"></script>\n<script src="/js/site-fixes.js"></script>\n<script src="/js/payments.js"></script>\n<script src="/js/requests.js"></script>\n<script src="/js/tokens.js"></script>\n<script src="/js/trust.js"></script>\n<script src="/js/hero-reel.js"></script>\n</body>')
+rep('</body>', '<script src="/js/mockups.js"></script>\n<script src="/js/site-fixes.js"></script>\n<script src="/js/payments.js"></script>\n<script src="/js/requests.js"></script>\n<script src="/js/tokens.js"></script>\n<script src="/js/trust.js"></script>\n<script src="/js/hero-reel.js"></script>\n<script src="/js/work.js"></script>\n</body>')
 
 (root / 'public/index.html').write_text(s)
 print('wrote public/index.html', len(s), 'bytes')

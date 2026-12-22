@@ -137,3 +137,4 @@
 
 .tr-agree{font-size:11px;line-height:1.5;color:var(--muted,#7D7B77);text-align:center;margin-top:8px;}
 .tr-agree a{color:var(--white,#111);text-decoration:underline;}
+.tr-foot-logoimg{display:block;width:220px;max-width:100%;height:auto;margin-bottom:14px;}

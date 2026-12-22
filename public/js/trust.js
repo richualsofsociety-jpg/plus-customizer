@@ -451,7 +451,7 @@
     var a = function (page, label) { return '<a href="#" onclick="showPage(\'' + page + '\');scrollTo(0,0);return false">' + label + '</a>'; };
     f.innerHTML =
       '<div class="tr-foot-in">' +
-        '<div class="tr-foot-brand"><div class="tr-foot-logo">[P.L.U.S.]™</div><p>PeopleLikeUsStudios™ · the marketplace for fashion design and production. Hollywood, CA.</p>' +
+        '<div class="tr-foot-brand"><img class="tr-foot-logoimg" src="/img/logo-full.png" alt="P.L.U.S. People Like Us Studios. Design / Production / Printing / Direction" width="220" height="164"><p>The marketplace for fashion design and production. Hollywood, CA.</p>' +
           '<span class="tr-vbadge sm">✓ VERIFIED PRODUCERS</span></div>' +
         '<div><b>Create</b>' + a('studio', 'Design Studio') + '<a href="#" onclick="window.plusOpenRequest?plusOpenRequest():showPage(\'contact\');return false">Get It Made</a>' + a('jobs', 'Job board') + a('tokens', 'Tokens &amp; gifts') + '</div>' +
         '<div><b>Produce</b>' + a('producers', 'Verified producers') + a('apply', 'Apply to get verified') + a('marketplace', 'Marketplace') + '</div>' +

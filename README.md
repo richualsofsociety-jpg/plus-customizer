@@ -14,6 +14,8 @@ public/            ← the website (this is what Netlify serves)
   js/mockups.js      the garment mockups (drawn in code, any colour)
   js/requests.js     "Get It Made" production request form + the admin REQUESTS tab
   js/trust.js        confirmations, "Your projects & bids", verified producers, roles, footer, Privacy + Terms
+  js/work.js         "What we make" lookbook on the homepage (photos in img/work/, markup in site/work-section.html)
+  img/               logo files, tab icons, link-preview image, work photos
   js/hero-reel.js    the 12-second homepage hero video, drawn in code (reel.html plays it full screen)
   js/tokens.js       P.L.U.S. Tokens: top up, gift cards, redeem, pay orders with tokens + the admin TOKENS tab
   js/config.js       Supabase URL + anon key for the studio
@@ -208,6 +210,14 @@ pause button and stays still for visitors who turn on "reduce motion".
   (`COLORS`, `PRINT`, `LINE`, `BIDS`).
 - When you have real footage: put `hero.mp4` in `public/media/` and replace the `<div id="hx-reel">`
   in the hero with `<video src="/media/hero.mp4" autoplay muted loop playsinline></video>`.
+
+### 13. Logo and "What we make"
+- The P.L.U.S. smile logo is in the nav, footer, browser tab, phone home-screen icon, link previews
+  (`img/og-image.jpg`) and the end of the hero videos. Files are in `public/img/`.
+- The homepage has the **DREAM + DECIDE + DESIGN** banner and a **What we make** lookbook (filters for
+  apparel, hardware, stage, rugs and flags; click a photo to enlarge). To add a photo: put a JPG in
+  `public/img/work/`, copy one `<figure class="wk-card">` block in `site/work-section.html`, then run
+  `python3 tools/build_site.py`.
 
 ## Notes
 - Guests can request quotes and upload artwork without an account; files are private and only

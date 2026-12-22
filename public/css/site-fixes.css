@@ -306,3 +306,13 @@ img,svg,video{max-width:100%;}
   .nav-right>button:first-child::before{content:'+ START';font-size:9px;letter-spacing:.08em;}
   #acct-lbl{display:none;}
 }
+
+/* brand logo in the nav */
+.nav-logo.nav-logo-img{display:flex;align-items:center;gap:10px;line-height:0;}
+.nav-logo.nav-logo-img::before,.nav-logo.nav-logo-img::after{content:none !important;}
+.nav-logo-img .nl-mark{height:26px;width:auto;}
+.nav-logo-img .nl-word{height:15px;width:auto;}
+@media(max-width:640px){.nav-logo-img{gap:7px;}.nav-logo-img .nl-mark{height:22px;}.nav-logo-img .nl-word{height:12px;}}
+@media(max-width:380px){.nav-logo-img .nl-word{display:none;}}
+.nav-logo.nav-logo-img{margin-right:22px;flex:none;}
+@media(max-width:480px){.nav-logo-img .nl-word{display:none;}.nav-logo.nav-logo-img{margin-right:6px;}}

@@ -73,8 +73,8 @@
           '<div class="pr-chip"><span class="pr-chip-a">● IN PRODUCTION</span><span class="pr-chip-b">✓ COMPLETE</span></div>' +
         '</div>' +
         // end card
-        '<div class="pr-end"><div class="pr-end-logo">[P.L.U.S.]<sup>™</sup></div><div class="pr-end-t">Design it. Post it. Get it made.</div>' +
-          '<div class="pr-k">PEOPLELIKEUSSTUDIOS™ · DESIGN × MANUFACTURING · HOLLYWOOD, CA</div></div>' +
+        '<div class="pr-end"><img class="pr-end-img" src="/img/logo-full-white.png" alt="P.L.U.S. People Like Us Studios"><div class="pr-end-t">Design it. Post it. Get it made.</div>' +
+          '<div class="pr-k">HOLLYWOOD, CA</div></div>' +
         // camera chrome
         (opts.chrome === false ? '' :
         '<div class="pr-chrome"><span class="pr-rec">● REC</span><span>PLUS://STUDIO-CAM 01</span><span class="pr-scene">DESIGN</span><span class="pr-tc">00:00:00:00</span></div>' +

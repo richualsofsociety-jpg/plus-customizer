@@ -64,7 +64,8 @@
 
 /* end card */
 .pr-end{z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#111;color:#F4F2EE;}
-.pr-end-logo{font-family:var(--m);font-size:88px;letter-spacing:.12em;}
+.pr-end-img{width:470px;height:auto;margin-bottom:6px;}
+.pr-v .pr-end-img{width:520px;}
 .pr-end-logo sup{font-size:30px;}
 .pr-end-t{font-family:var(--d);font-size:40px;letter-spacing:-.02em;}
 .pr-end .pr-k{color:#9A978F;}
