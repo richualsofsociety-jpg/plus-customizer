@@ -297,9 +297,36 @@
           '</div>';
       }).join('');
     }
+    if (c && u) {
+      var studio = await studioQuotes(c, u);
+      if (studio) html = (/plus-orders-empty/.test(html) && !/plus-order"/.test(html) ? '' : html) + studio;
+    }
     boxes.forEach(function (b) { b.innerHTML = html; });
   }
   window.plusRenderOrders = renderOrders;
+
+  // Studio quotes: the signed-in person's own Get It Made requests that P.L.U.S. has quoted
+  var STUDIO = { quoted: ['QUOTE READY', 'due'], approved: ['APPROVED', 'live'], in_production: ['IN PRODUCTION', 'live'], complete: ['COMPLETE', ''], declined: ['DECLINED', 'off'] };
+  async function studioQuotes(c, u) {
+    var r = await c.from('production_requests').select('*').eq('user_id', u.id)
+      .in('status', Object.keys(STUDIO)).order('created_at', { ascending: false });
+    if (r.error || !r.data || !r.data.length) return '';
+    var list = r.data.filter(function (x) { return x.quote_total != null || (Array.isArray(x.quote_items) && x.quote_items.length); });
+    if (!list.length) return '';
+    return '<div class="plus-orders-h">STUDIO QUOTES · MADE BY P.L.U.S.</div>' + list.map(function (x) {
+      var s = STUDIO[x.status] || [String(x.status).toUpperCase(), ''];
+      var total = window.plusStudioLines ? plusStudioLines(x).total : Number(x.quote_total || 0);
+      return '<div class="plus-order plus-order-studio">' +
+        '<div class="plus-order-top"><span class="plus-order-ref">' + esc(window.plusStudioPONumber ? plusStudioPONumber(x.id) : 'REQ') + '</span>' +
+        '<span class="plus-order-status ' + s[1] + '">' + s[0] + '</span></div>' +
+        '<div class="plus-order-name">' + esc(x.project_name || x.garment || 'Custom production') + '</div>' +
+        '<div class="plus-order-meta">' + esc([(x.garment || 'Custom') + (x.total_qty ? ' × ' + x.total_qty : ''), x.quote_turnaround].filter(Boolean).join(' · ')) + '</div>' +
+        '<div class="plus-order-money"><div><span>QUOTE</span><b>' + money(total, 'USD') + '</b></div>' +
+        '<div><span>DEPOSIT (50%)</span><b>' + money(total / 2, 'USD') + '</b></div></div>' +
+        (window.plusOpenStudioPO ? '<div class="plus-order-actions"><button class="plus-order-po" onclick="plusOpenStudioPO(\'' + esc(x.id) + '\')">PURCHASE ORDER ↓</button></div>' : '') +
+        '</div>';
+    }).join('');
+  }
 
   window.plusCancelOrder = async function (id) {
     if (!confirm('Cancel this order? The producer will see it as cancelled.')) return;

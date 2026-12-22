@@ -687,6 +687,7 @@
     var s = await sb().from('request_sourcing').select('*').eq('request_id', id).maybeSingle();
     A.sourcing = s.data || { request_id: id, lines: [], margin_pct: 35, notes: '' };
     if (!A.sourcing.lines.length) A.sourcing.lines = suggestLines(x);
+    A.po = (Array.isArray(x.quote_items) ? x.quote_items : []).map(function (l) { return { d: l.d || '', q: l.q == null ? '' : l.q, u: l.u == null ? '' : l.u }; });
     adminDetail(x);
   }
 
@@ -766,10 +767,16 @@
       '<div class="ra-label">Quote to customer</div>' +
       '<div class="rq-row"><div><label class="rq-label">Total ($)</label><input class="rq-input" id="ra-quote" inputmode="decimal" value="' + esc(x.quote_total == null ? '' : x.quote_total) + '" placeholder="' + c.quote.toFixed(2) + '"></div><div></div></div>' +
       '<textarea class="rq-input" id="ra-msg" rows="3" placeholder="What\'s included, lead time, deposit…">' + esc(x.quote_message || '') + '</textarea>' +
+      '<div class="ra-label ra-label-row">Purchase order <span><button class="ra-btn" onclick="plusRA.poAdd()">+ Line</button> <button class="ra-btn" onclick="plusRA.poFill()">Fill from request</button></span></div>' +
+      '<div class="ra-po-help">The lines on the customer\'s PO. Leave empty to show one line for the whole quote. The customer sees the PO in Dashboard → Orders once the status is Quoted or later.</div>' +
+      '<div id="ra-po">' + poTable() + '</div>' +
+      '<div class="rq-row"><div><label class="rq-label">Turnaround</label><input class="rq-input" id="ra-turn" maxlength="200" value="' + esc(x.quote_turnaround || '') + '" placeholder="e.g. 3–4 weeks from approval"></div><div></div></div>' +
       '<div class="ra-label">Internal notes (customer never sees these)</div>' +
       '<textarea class="rq-input" id="ra-notes" rows="3" placeholder="Supplier contacts, issues, decisions…">' + esc(A.sourcing.notes || '') + '</textarea>' +
       '<div class="ra-actions"><button class="rq-next" id="ra-save" onclick="plusRA.save()">Save</button>' +
-        '<button class="rq-back" onclick="plusRA.email()">Email quote</button><span id="ra-msg-out"></span></div>';
+        '<button class="rq-back" onclick="plusRA.email()">Email quote</button>' +
+        (window.plusOpenStudioPO ? '<button class="rq-back" onclick="plusRA.poPreview()">Preview PO ' + esc(window.plusStudioPONumber ? plusStudioPONumber(x.id) : '') + '</button>' : '') +
+        '<span id="ra-msg-out"></span></div>';
 
     // thumbnails for images
     (x.files || []).forEach(function (f, i) {
@@ -785,6 +792,26 @@
     });
   }
 
+  function poTable() {
+    if (!A.po || !A.po.length) return '<div class="ra-empty small">No lines yet: the PO shows one line for the whole quote.</div>';
+    var tot = 0;
+    var rows = A.po.map(function (l, i) {
+      var q = parseFloat(l.q) || 0, u = parseFloat(String(l.u).replace(/[$,]/g, '')) || 0; tot += (q || 1) * u;
+      var f = function (k, ph, w, mode) { return '<td><input class="ra-cell" data-po="' + i + '" data-f="' + k + '" value="' + esc(l[k]) + '" placeholder="' + ph + '"' + (mode ? ' inputmode="' + mode + '"' : '') + (w ? ' style="width:' + w + '"' : '') + '></td>'; };
+      return '<tr>' + f('d', 'Description', '') + f('q', '0', '60px', 'numeric') + f('u', '0.00', '80px', 'decimal') +
+        '<td class="ra-po-t">' + money((q || 1) * u) + '</td><td><button class="ra-x" aria-label="Remove line" onclick="plusRA.poDel(' + i + ')">✕</button></td></tr>';
+    }).join('');
+    return '<div class="ra-table-wrap"><table class="ra-table"><thead><tr><th>Description</th><th>Qty</th><th>Unit $</th><th>Line total</th><th></th></tr></thead><tbody>' + rows +
+      '</tbody></table></div><div class="ra-po-sum">Lines add up to <b id="ra-po-sum">' + money(tot) + '</b>. If the quote total differs, the PO adds the difference as its own line.</div>';
+  }
+  function poRefresh() { var el = document.getElementById('ra-po'); if (el) el.innerHTML = poTable(); }
+  function poClean() {
+    return (A.po || []).filter(function (l) { return String(l.d || '').trim(); }).slice(0, 40).map(function (l) {
+      var q = parseFloat(l.q), u = parseFloat(String(l.u).replace(/[$,\s]/g, ''));
+      return { d: String(l.d).trim().slice(0, 300), q: isFinite(q) ? q : null, u: isFinite(u) ? u : 0 };
+    });
+  }
+
   function recalc() {
     var c = costs(), x = A.list.find(function (y) { return y.id === A.sel; }) || {}, u = x.total_qty || 0;
     var set = function (id, v) { var e = document.getElementById(id); if (e) e.textContent = v; };
@@ -795,6 +822,13 @@
     var t = e.target;
     if (t.classList && t.classList.contains('ra-cell') && t.dataset.line != null) { A.sourcing.lines[+t.dataset.line][t.dataset.f] = t.value; recalc(); }
     else if (t.id === 'ra-margin') { A.sourcing.margin_pct = t.value; recalc(); }
+    else if (t.classList && t.classList.contains('ra-cell') && t.dataset.po != null) {
+      A.po[+t.dataset.po][t.dataset.f] = t.value;
+      var tr = t.closest('tr'), l = A.po[+t.dataset.po], q = parseFloat(l.q) || 0, u = parseFloat(String(l.u).replace(/[$,]/g, '')) || 0;
+      if (tr) tr.querySelector('.ra-po-t').textContent = money((q || 1) * u);
+      var sum = 0; A.po.forEach(function (k) { sum += (parseFloat(k.q) || 1) * (parseFloat(String(k.u).replace(/[$,]/g, '')) || 0); });
+      var se = document.getElementById('ra-po-sum'); if (se) se.textContent = money(sum);
+    }
   });
   document.addEventListener('change', function (e) {
     var t = e.target;
@@ -835,6 +869,26 @@
         (document.getElementById('ra-msg').value || '') + '\n\n— P.L.U.S. Studio';
       window.location.href = 'mailto:' + encodeURIComponent(x.contact_email) + '?subject=' + encodeURIComponent('Your P.L.U.S. quote — ' + ref(x.id)) + '&body=' + encodeURIComponent(body);
     },
+    poAdd: function () { A.po.push({ d: '', q: '', u: '' }); poRefresh(); },
+    poDel: function (i) { A.po.splice(i, 1); poRefresh(); },
+    poFill: function () {
+      var x = A.list.find(function (y) { return y.id === A.sel; }); if (!x) return;
+      var p = x.spec || {}, q = x.total_qty || '', amt = parseFloat(String(document.getElementById('ra-quote').value || x.quote_total || '').replace(/[$,]/g, '')) || 0;
+      var methods = (p.methods || []).filter(function (m) { return m !== 'Not sure yet'; });
+      A.po = [{ d: [x.garment, p.blank_style || p.fabric, (p.colors || []).join('/')].filter(Boolean).join(', ') + (methods.length ? ' · ' + methods.join(', ') : ''), q: q, u: q && amt ? (amt / q).toFixed(2) : '' }];
+      (p.finishing || []).forEach(function (f) { A.po.push({ d: f, q: q, u: '' }); });
+      if (p.samples) A.po.push({ d: 'Samples', q: parseInt(p.samples, 10) || 1, u: '' });
+      poRefresh();
+    },
+    poPreview: function () {
+      var x = A.list.find(function (y) { return y.id === A.sel; }); if (!x) return;
+      var qv = document.getElementById('ra-quote').value.replace(/[$,\s]/g, '');
+      plusOpenStudioPO(Object.assign({}, x, {
+        status: document.getElementById('ra-status').value, quote_total: qv === '' ? x.quote_total : Number(qv),
+        quote_message: document.getElementById('ra-msg').value || null, quote_items: poClean(),
+        quote_turnaround: document.getElementById('ra-turn').value || null, updated_at: new Date().toISOString()
+      }));
+    },
     save: async function () {
       var x = A.list.find(function (y) { return y.id === A.sel; }); if (!x) return;
       var out = document.getElementById('ra-msg-out'), btn = document.getElementById('ra-save');
@@ -843,14 +897,15 @@
       if (quote != null && !(quote >= 0)) { out.textContent = 'Quote must be a number, e.g. 1450'; return; }
       var margin = parseFloat(A.sourcing.margin_pct); if (!(margin >= 0)) margin = 0;
       btn.disabled = true; out.textContent = 'Saving…';
-      var upd = { status: document.getElementById('ra-status').value, quote_total: quote, quote_message: document.getElementById('ra-msg').value || null };
+      var upd = { status: document.getElementById('ra-status').value, quote_total: quote, quote_message: document.getElementById('ra-msg').value || null,
+                  quote_items: poClean(), quote_turnaround: document.getElementById('ra-turn').value || null };
       var res = await Promise.all([
         sb().from('production_requests').update(upd).eq('id', x.id),
         sb().from('request_sourcing').upsert({ request_id: x.id, lines: A.sourcing.lines, margin_pct: margin, notes: document.getElementById('ra-notes').value || null, updated_at: new Date().toISOString() })
       ]);
       btn.disabled = false;
       var err = res[0].error || res[1].error;
-      out.textContent = err ? 'Error: ' + err.message : 'Saved ✓';
+      out.textContent = err ? 'Error: ' + err.message + (/quote_items|quote_turnaround/.test(err.message) ? ' (run supabase/studio-po.sql in the Supabase SQL Editor first)' : '') : 'Saved ✓';
       if (!err) {
         Object.assign(x, upd); toast('Request updated'); adminRender();
         await adminSelect(x.id);

@@ -74,3 +74,38 @@ html.po-open,html.po-open body{overflow:hidden;}
 }
 .plus-order-po{padding:11px 18px;background:none;color:var(--white,#111);border:1px solid var(--white,#111);font-family:var(--fm);font-size:11px;letter-spacing:.14em;cursor:pointer;}
 .plus-order-po:hover{background:var(--white,#111);color:var(--bg,#F4F2EE);}
+
+.plus-orders-h{font-family:var(--fm);font-size:10px;letter-spacing:.2em;color:var(--muted);margin:1.6rem 0 .2rem;}
+.plus-order-studio .plus-order-money{grid-template-columns:repeat(2,1fr);}
+.ra-po-help,.ra-po-sum{font-size:12px;color:var(--muted);margin:.2rem 0 .6rem;line-height:1.5;}
+.ra-po-t{font-family:var(--fm);font-size:12px;white-space:nowrap;padding:0 8px;}
+
+/* long POs: tightened in steps by po.js */
+.po-paper.po-d1 .po-item{margin-bottom:14px;}
+.po-paper.po-d1 .po-item-sub{margin-bottom:10px !important;}
+.po-paper.po-d1 .po-item-ref{margin-bottom:12px !important;}
+.po-paper.po-d1 .po-mock{aspect-ratio:1/.8;padding:.16in;}
+.po-paper.po-d1 .po-table td{padding:8px 12px;}
+.po-paper.po-d1 .po-table tr.po-sub td{padding:5px 12px;}
+.po-paper.po-d1 .po-table tfoot td{padding:9px 12px;}
+.po-paper.po-d1 .po-logo{width:1.6in;}
+.po-paper.po-d2{padding:.42in .55in .32in;}
+.po-paper.po-d2 .po-logo{width:1.3in;}
+.po-paper.po-d2 .po-item{grid-template-columns:1fr 2.4in;}
+.po-paper.po-d2 .po-desc,.po-paper.po-d2 .po-item ul{font-size:8.8pt;}
+.po-paper.po-d2 .po-item li{margin-bottom:1px;}
+.po-paper.po-d2 .po-parties{margin-bottom:12px;}
+.po-paper.po-d2 .po-rule{margin:10px 0 12px;}
+.po-paper.po-d2 .po-table{font-size:8.8pt;margin-bottom:14px;}
+.po-paper.po-d2 .po-table td{padding:6px 10px;}
+.po-paper.po-d2 .po-table tr.po-sub td{padding:4px 10px;}
+.po-paper.po-d3 .po-item-ref{display:none;}
+.po-paper.po-d3 .po-item{grid-template-columns:1fr 1.9in;margin-bottom:10px;}
+.po-paper.po-d3 .po-table td{padding:4px 8px;}
+.po-paper.po-d3 .po-table tfoot td{padding:6px 8px;}
+.po-paper.po-d3 .po-foot{padding-top:8px;}
+@media print{
+  html.po-long .po-paper{height:auto !important;min-height:11in;overflow:visible;}
+  html.po-long #po-wrap,html.po-long .po-scroll,html.po-long .po-body{height:auto !important;overflow:visible !important;}
+  html.po-long .po-table tr{break-inside:avoid;}
+}

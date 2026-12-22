@@ -30,6 +30,7 @@ supabase/
   requests.sql       production requests, the sourcing sheet and the private "requests" file bucket (run fourth)
   tokens.sql         P.L.U.S. Tokens: balances, gifts, token purchases (run fifth)
   trust.sql          "Verified by the P.L.U.S. Institute Board" for producers (run sixth)
+  studio-po.sql      line items + turnaround on studio quotes, for studio purchase orders (run seventh)
   functions/create-payment/     starts a Stripe payment for an order (server decides the amount)
   functions/stripe-webhook/     Stripe confirms the payment → order marked paid
   functions/notify-new-quote/   optional email alerts
@@ -227,6 +228,15 @@ Open it from **Dashboard → Orders → PURCHASE ORDER ↓** or from the "bid ac
 **Download PDF** (the browser's "Save as PDF") or **Print**. The client, the producer and admins can open it.
 The PO number is `PO-` + the first 8 characters of the order id, and the order emails show the same number
 (redeploy `notify-marketplace` to get that).
+
+**Studio quotes** (Get It Made requests P.L.U.S. produces itself) get POs too, numbered `PO-S` + 7 characters.
+1. Run `supabase/studio-po.sql` once in the Supabase SQL Editor (adds `quote_items` and `quote_turnaround`; only admins can set them).
+2. Admin → Requests → pick a request. Under **Purchase order**, press **Fill from request** (or **+ Line**), set prices and a
+   turnaround, then **Preview PO**. Leave the lines empty to show one line for the whole quote. If the lines don't add up to
+   the quote total, the PO adds the difference as "Other costs" or "Discount". Save.
+3. Once the status is **Quoted** or later, the customer sees a "Studio quote" card in Dashboard → Orders with a
+   **PURCHASE ORDER ↓** button (they need to have sent the request while signed in).
+Long POs tighten their spacing to fit one Letter page; very long ones print over several pages.
 
 ## Notes
 - Guests can request quotes and upload artwork without an account; files are private and only

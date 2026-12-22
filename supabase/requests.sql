@@ -33,6 +33,17 @@ create table if not exists public.production_requests (
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
+-- Studio purchase orders: line items + turnaround (only admins can set these)
+alter table public.production_requests add column if not exists quote_items jsonb not null default '[]'::jsonb;
+alter table public.production_requests add column if not exists quote_turnaround text;
+do $$ begin
+  alter table public.production_requests add constraint production_requests_quote_items_chk
+    check (jsonb_typeof(quote_items) = 'array' and jsonb_array_length(quote_items) <= 40 and pg_column_size(quote_items) < 20000);
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table public.production_requests add constraint production_requests_quote_turnaround_chk
+    check (char_length(quote_turnaround) <= 200);
+exception when duplicate_object then null; end $$;
 create index if not exists production_requests_status_idx on public.production_requests (status, created_at desc);
 create index if not exists production_requests_user_idx on public.production_requests (user_id, created_at desc);
 alter table public.production_requests enable row level security;
@@ -67,7 +78,7 @@ grant insert (id, user_id, contact_name, contact_email, contact_phone, brand, pr
               garment, total_qty, deadline, budget, spec, files)
   on public.production_requests to anon, authenticated;
 grant select on public.production_requests to authenticated;
-grant update (status, quote_total, quote_message) on public.production_requests to authenticated;
+grant update (status, quote_total, quote_message, quote_items, quote_turnaround) on public.production_requests to authenticated;
 
 create or replace function public.plus_touch_updated_at()
 returns trigger language plpgsql as $$
