@@ -196,6 +196,16 @@
     var isAdmin = !!(currentUser && currentUser.role === 'admin');
     var b = document.getElementById('nav-admin-btn');
     if (b) b.style.display = isAdmin ? '' : 'none';
+    // phones hide the ADMIN pill to save space, so offer it in the menu too
+    var menu = document.getElementById('mobile-menu'), m = document.getElementById('mob-admin');
+    if (menu && isAdmin && !m) {
+      m = document.createElement('button');
+      m.id = 'mob-admin'; m.className = 'nav-link'; m.textContent = 'Admin · Control center';
+      m.style.cssText = 'padding:.875rem 0;text-align:left;border-bottom:1px solid var(--border);font-weight:700;';
+      m.onclick = function () { showPage('admin'); if (window.closeMobileMenu) closeMobileMenu(); };
+      menu.insertBefore(m, menu.firstChild);
+    }
+    if (m) m.style.display = isAdmin ? '' : 'none';
   };
 
   async function confirmAdmin() {

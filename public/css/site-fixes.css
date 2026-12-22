@@ -137,7 +137,7 @@ html.light .pcard{border:1px solid var(--border2);border-radius:0 !important;pos
 .hx-kicker{font-family:var(--fm);font-size:11px;letter-spacing:.2em;color:var(--gold);margin-bottom:1rem;}
 .hx-h2{font-family:var(--fe);font-weight:500;letter-spacing:-.03em;font-size:clamp(34px,4.6vw,60px);margin-bottom:3rem;color:var(--white);}
 .hx-h2 em,.hx-side-title em{font-style:normal;color:var(--gold);}
-.hx-sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;}
+.hx-sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:20px;}
 .hx-side{position:relative;border:1px solid var(--white);padding:2.25rem;background:var(--bg);}
 .hx-side.dark{background:#0B0B0B;border-color:#0B0B0B;}
 .hx-side.dark .hx-side-title,.hx-side.dark b{color:#F5F0E8;}
@@ -286,3 +286,23 @@ html.light .hx-btn.ghost{background:transparent;}
 .plus-order-pay{padding:11px 18px;background:var(--white);color:var(--bg);border:none;font-family:var(--fm);font-size:11px;letter-spacing:.14em;cursor:pointer;}
 .plus-order-cancel{padding:11px 18px;background:none;color:var(--muted);border:1px solid var(--border2);font-family:var(--fm);font-size:11px;letter-spacing:.14em;cursor:pointer;}
 @media (max-width:600px){.plus-order-money{grid-template-columns:repeat(2,1fr);}.plus-order-money div:nth-child(2){border-right:none;}.plus-order-money div:nth-child(-n+2){border-bottom:1px solid var(--border2);}}
+
+/* ── Phones: keep everything inside the screen so iPhone Safari never zooms the page out ── */
+html{overflow-x:clip;}
+@supports not (overflow:clip){html{overflow-x:hidden;}}
+img,svg,video{max-width:100%;}
+@media (max-width:640px){
+  nav{padding:0 .875rem !important;}
+  .nav-logo{font-size:15px !important;letter-spacing:.06em !important;white-space:nowrap;}
+  .nav-right{gap:6px !important;min-width:0;}
+  .nav-right>button:first-child{padding:8px 10px !important;font-size:9px !important;letter-spacing:.08em !important;white-space:nowrap;}
+  #nav-acct{padding:7px 9px !important;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis;}
+  #acct-lbl{display:inline-block;max-width:64px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;}
+  #nav-admin-btn{display:none !important;}
+  .nav-burger{padding:4px 2px !important;}
+}
+@media (max-width:380px){
+  .nav-right>button:first-child{font-size:0 !important;padding:8px 11px !important;}
+  .nav-right>button:first-child::before{content:'+ START';font-size:9px;letter-spacing:.08em;}
+  #acct-lbl{display:none;}
+}
