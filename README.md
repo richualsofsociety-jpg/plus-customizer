@@ -14,6 +14,7 @@ public/            ← the website (this is what Netlify serves)
   js/mockups.js      the garment mockups (drawn in code, any colour)
   js/requests.js     "Get It Made" production request form + the admin REQUESTS tab
   js/trust.js        confirmations, "Your projects & bids", verified producers, roles, footer, Privacy + Terms
+  js/po.js           branded purchase orders (PO-XXXXXXXX) for every order, printable / Save as PDF
   js/work.js         "What we make" lookbook on the homepage (photos in img/work/, markup in site/work-section.html)
   img/               logo files, tab icons, link-preview image, work photos
   js/hero-reel.js    the 12-second homepage hero video, drawn in code (reel.html plays it full screen)
@@ -218,6 +219,14 @@ pause button and stays still for visitors who turn on "reduce motion".
   apparel, hardware, stage, rugs and flags; click a photo to enlarge). To add a photo: put a JPG in
   `public/img/work/`, copy one `<figure class="wk-card">` block in `site/work-section.html`, then run
   `python3 tools/build_site.py`.
+
+### 14. Purchase orders
+Every order gets a purchase order in the P.L.U.S. house style (smile logo, PO number, date, turnaround,
+to/from, project, design reference, price table with deposit and balance, notes, signature).
+Open it from **Dashboard → Orders → PURCHASE ORDER ↓** or from the "bid accepted" window, then press
+**Download PDF** (the browser's "Save as PDF") or **Print**. The client, the producer and admins can open it.
+The PO number is `PO-` + the first 8 characters of the order id, and the order emails show the same number
+(redeploy `notify-marketplace` to get that).
 
 ## Notes
 - Guests can request quotes and upload artwork without an account; files are private and only

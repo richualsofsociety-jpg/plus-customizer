@@ -113,10 +113,10 @@ async function onBid(bid: Record<string, any>) {
 }
 
 async function onContract(c: Record<string, any>, old: Record<string, any> | null) {
-  const r = ref("ORDER", c.id);
+  const r = "PO-" + String(c.id ?? "").replace(/-/g, "").slice(0, 8).toUpperCase();
   const cur = c.currency || "USD";
   const rows: [string, unknown][] = [
-    ["Order", r], ["Garment", `${c.garment || ""} × ${c.qty || ""}`], ["Method", c.method],
+    ["Purchase order", r + " (download it in Dashboard → Orders)"], ["Garment", `${c.garment || ""} × ${c.qty || ""}`], ["Method", c.method],
     ["Client", c.client_name], ["Producer", c.producer_name],
     ["Price", c.price_per_unit ? `${money(c.price_per_unit, cur)} / unit` : ""], ["Total", money(c.total_amount, cur)],
     ["Deposit (50%)", money(c.deposit_amount, cur)], ["Balance", money(c.balance_amount, cur)],

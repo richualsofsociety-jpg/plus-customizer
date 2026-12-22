@@ -91,7 +91,8 @@
         esc(c.producer_name || 'Your producer') + ' starts production once it clears' + (MARKETPLACE_EMAILS ? ': you both get an email' : '') + '.',
         'Pay the balance when it\'s finished. Track it all in <b>Dashboard → Orders</b>.'
       ]) + (c.id && typeof window.plusOpenPay === 'function' && !/pay deposit/i.test(box.textContent)
-        ? '<div class="tr-btns"><button class="tr-btn" onclick="document.getElementById(\'contract-modal\').remove();plusOpenPay(\'' + esc(c.id) + '\',\'deposit\')">Pay deposit ' + esc(money(c.deposit_amount, cur)) + ' →</button></div>' : '');
+        ? '<div class="tr-btns"><button class="tr-btn" onclick="document.getElementById(\'contract-modal\').remove();plusOpenPay(\'' + esc(c.id) + '\',\'deposit\')">Pay deposit ' + esc(money(c.deposit_amount, cur)) + ' →</button></div>' : '') +
+        (c.id && window.plusOpenPO ? '<div class="tr-btns"><button class="tr-btn ghost" onclick="plusOpenPO(\'' + esc(c.id) + '\')">View purchase order ' + esc(window.plusPONumber ? plusPONumber(c.id) : '') + ' ↓</button></div>' : '');
       box.appendChild(extra);
     };
     window.showContractModal.__tr = true;

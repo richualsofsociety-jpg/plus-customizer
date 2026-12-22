@@ -292,6 +292,7 @@
           '<div><span>PAID</span><b>' + money(o.amount_paid, o.currency) + '</b></div>' +
           '<div><span>DEPOSIT</span><b>' + (o.deposit_paid_at ? 'PAID' : money(o.deposit_amount, o.currency)) + '</b></div>' +
           '<div><span>BALANCE</span><b>' + (o.balance_paid_at ? 'PAID' : money(o.balance_amount, o.currency)) + '</b></div></div>' +
+          (window.plusOpenPO ? (actions += '<button class="plus-order-po" onclick="plusOpenPO(\'' + esc(o.id) + '\')">PURCHASE ORDER ↓</button>', '') : '') +
           (actions ? '<div class="plus-order-actions">' + actions + '</div>' : '') +
           '</div>';
       }).join('');
