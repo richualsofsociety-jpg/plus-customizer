@@ -362,6 +362,22 @@
     });
   }
 
+  /* "By continuing you agree to…" under sign-up and job posting */
+  window.plusOpenLegal = function (id, closeFn) {
+    try { if (closeFn && typeof window[closeFn] === 'function') window[closeFn](); } catch (e) {}
+    showPage(id); window.scrollTo(0, 0);
+  };
+  function agreeLines() {
+    [['m-btn', 'closeModal', 'By continuing you agree to our'], ['pj-submit-btn', 'closePostJob', 'By posting you agree to our']].forEach(function (x) {
+      var btn = document.getElementById(x[0]);
+      if (!btn || document.getElementById(x[0] + '-agree')) return;
+      var d = document.createElement('div');
+      d.id = x[0] + '-agree'; d.className = 'tr-agree';
+      d.innerHTML = x[2] + ' <a href="#" onclick="plusOpenLegal(\'terms\',\'' + x[1] + '\');return false">Terms of Service</a> and <a href="#" onclick="plusOpenLegal(\'privacy\',\'' + x[1] + '\');return false">Privacy Policy</a>.';
+      btn.insertAdjacentElement('afterend', d);
+    });
+  }
+
   /* ── Footer, Privacy, Terms ───────────────────────────────────────── */
   var CONTACT = 'info@peoplelikeus.studio';
   var UPDATED = 'December 2026';
@@ -439,10 +455,10 @@
           '<span class="tr-vbadge sm">✓ VERIFIED PRODUCERS</span></div>' +
         '<div><b>Create</b>' + a('studio', 'Design Studio') + '<a href="#" onclick="window.plusOpenRequest?plusOpenRequest():showPage(\'contact\');return false">Get It Made</a>' + a('jobs', 'Job board') + a('tokens', 'Tokens &amp; gifts') + '</div>' +
         '<div><b>Produce</b>' + a('producers', 'Verified producers') + a('apply', 'Apply to get verified') + a('marketplace', 'Marketplace') + '</div>' +
-        '<div><b>P.L.U.S.</b>' + a('about', 'About') + a('faq', 'FAQ') + a('contact', 'Contact') + '<a href="mailto:' + CONTACT + '">' + CONTACT + '</a></div>' +
+        '<div><b>P.L.U.S.</b>' + a('about', 'About') + a('faq', 'FAQ') + a('contact', 'Contact') + a('terms', 'Terms of Service') + a('privacy', 'Privacy Policy') + '<a href="mailto:' + CONTACT + '">' + CONTACT + '</a></div>' +
       '</div>' +
       '<div class="tr-foot-legal"><span>© ' + new Date().getFullYear() + ' PeopleLikeUsStudios™. All rights reserved.</span>' +
-        '<span>' + a('terms', 'Terms') + a('privacy', 'Privacy') + '<a href="#" onclick="showPage(\'privacy\');setTimeout(function(){var e=document.getElementById(\'tr-optout-state\');e&&e.scrollIntoView({block:\'center\'})},50);return false">Your privacy choices</a></span></div>';
+        '<span>' + a('terms', 'Terms of Service') + a('privacy', 'Privacy Policy') + '<a href="#" onclick="showPage(\'privacy\');setTimeout(function(){var e=document.getElementById(\'tr-optout-state\');e&&e.scrollIntoView({block:\'center\'})},50);return false">Your privacy choices</a></span></div>';
     document.body.appendChild(f);
   }
   function footerFor(id) {
@@ -452,7 +468,7 @@
   /* ── start ───────────────────────────────────────────────────────── */
   function start() {
     hookContract(); hookCreatorTabs(); hookProfile(); hookDirectory(); hookProducerDash(); hookAdminProducers();
-    roleCards(); legalPages(); footer(); producersBanner();
+    roleCards(); legalPages(); footer(); producersBanner(); agreeLines();
     var cur = document.querySelector('.screen.active'); footerFor(cur ? cur.id.replace('page-', '') : 'home');
     var _show = window.showPage;
     window.showPage = function (id) {

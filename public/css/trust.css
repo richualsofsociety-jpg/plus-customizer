@@ -134,3 +134,6 @@
 .tr-legal p{font-size:14px;line-height:1.8;color:var(--off);margin:0;}
 .tr-legal a{color:var(--white);}
 .tr-legal-foot{margin-top:2rem;padding-top:1.25rem;border-top:1px solid var(--white);font-size:14px;color:var(--off);}
+
+.tr-agree{font-size:11px;line-height:1.5;color:var(--muted,#7D7B77);text-align:center;margin-top:8px;}
+.tr-agree a{color:var(--white,#111);text-decoration:underline;}
