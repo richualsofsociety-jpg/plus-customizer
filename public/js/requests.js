@@ -802,7 +802,7 @@
         '<td class="ra-po-t">' + money((q || 1) * u) + '</td><td><button class="ra-x" aria-label="Remove line" onclick="plusRA.poDel(' + i + ')">✕</button></td></tr>';
     }).join('');
     return '<div class="ra-table-wrap"><table class="ra-table"><thead><tr><th>Description</th><th>Qty</th><th>Unit $</th><th>Line total</th><th></th></tr></thead><tbody>' + rows +
-      '</tbody></table></div><div class="ra-po-sum">Lines add up to <b id="ra-po-sum">' + money(tot) + '</b>. If the quote total differs, the PO adds the difference as its own line.</div>';
+      '</tbody></table></div><div class="ra-po-sum">Lines add up to <b id="ra-po-sum">' + money(tot) + '</b>. If the quote total differs, the PO adds the difference as its own line. <button class="ra-btn" onclick="plusRA.poUseSum()">Use lines total as quote</button></div>';
   }
   function poRefresh() { var el = document.getElementById('ra-po'); if (el) el.innerHTML = poTable(); }
   function poClean() {
@@ -868,6 +868,11 @@
         (amt ? 'Your quote: $' + Number(String(amt).replace(/[$,]/g, '')).toFixed(2) + (x.total_qty ? ' ($' + (Number(String(amt).replace(/[$,]/g, '')) / x.total_qty).toFixed(2) + ' per piece)' : '') + '\n\n' : '') +
         (document.getElementById('ra-msg').value || '') + '\n\n— P.L.U.S. Studio';
       window.location.href = 'mailto:' + encodeURIComponent(x.contact_email) + '?subject=' + encodeURIComponent('Your P.L.U.S. quote — ' + ref(x.id)) + '&body=' + encodeURIComponent(body);
+    },
+    poUseSum: function () {
+      var sum = 0; (A.po || []).forEach(function (k) { if (String(k.d || '').trim()) sum += (parseFloat(k.q) || 1) * (parseFloat(String(k.u).replace(/[$,]/g, '')) || 0); });
+      var q = document.getElementById('ra-quote'); if (q) q.value = sum.toFixed(2);
+      toast('Quote total set to ' + money(sum));
     },
     poAdd: function () { A.po.push({ d: '', q: '', u: '' }); poRefresh(); },
     poDel: function (i) { A.po.splice(i, 1); poRefresh(); },
