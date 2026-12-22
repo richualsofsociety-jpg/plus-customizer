@@ -200,7 +200,9 @@ PLUS LA print) → **Post it** (the job card, bids come in, the verified bid is 
 garment mockups, so it is sharp at any size, weighs almost nothing, pauses when scrolled away, has a
 pause button and stays still for visitors who turn on "reduce motion".
 
-- `media/plus-hero-reel-1080p.mp4`: the same reel as a 1920×1080 video for Instagram, TikTok, ads.
+- `media/plus-hero-reel-1080p.mp4`: the same reel as a 1920×1080 video (YouTube, website, ads).
+- `media/plus-hero-reel-vertical-1080x1920.mp4`: vertical 9:16 for Instagram Reels, Stories and TikTok
+  (`/reel.html?v=1` plays the vertical layout).
 - `/reel.html` plays it full screen (good for screen-recording or a display in the studio).
 - To change the words, colors or garments, edit the top of `public/js/hero-reel.js`
   (`COLORS`, `PRINT`, `LINE`, `BIDS`).

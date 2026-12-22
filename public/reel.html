@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/hero-reel.css">
-<style>html,body{margin:0;background:#111;}#r{width:100vw;max-width:calc(100vh * 16 / 9);margin:0 auto;}body.render #r{max-width:none;}</style>
+<style>html,body{margin:0;background:#111;}#r{width:100vw;max-width:calc(100vh * 16 / 9);margin:0 auto;}body.v #r{max-width:calc(100vh * 9 / 16);}body.render #r{max-width:none;}</style>
 </head>
 <body>
 <div id="r"></div>
@@ -15,8 +15,10 @@
 <script src="/js/hero-reel.js"></script>
 <script>
   var render = /[?&]render=1/.test(location.search);
+  var vertical = /[?&]v=1/.test(location.search);
   if (render) document.body.classList.add('render');
-  window.reel = PLUSReel.mount(document.getElementById('r'), { autoplay: !render });
+  if (vertical) document.body.classList.add('v');
+  window.reel = PLUSReel.mount(document.getElementById('r'), { autoplay: !render, vertical: vertical });
   var m = location.search.match(/[?&]t=([\d.]+)/); if (m) { reel.pause(); reel.seek(+m[1]); }
 </script>
 </body>

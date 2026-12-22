@@ -7,6 +7,11 @@
 (function () {
   'use strict';
   var W = 1280, H = 720, LEN = 12;
+  // stage size and the few positions the animation needs, per orientation
+  var LAYOUT = {
+    h: { W: 1280, H: 720, swX: 1010, swY: 236, printX: 640, printY: 360, lineX: 520 },
+    v: { W: 720, H: 1280, swX: 298, swY: 886, printX: 360, printY: 612, lineX: 140 }
+  };
   var COLORS = [['CEMENT', '#B9B5AC'], ['BLACK', '#161616'], ['COBALT', '#2F4A7A'], ['OLIVE', '#3E4A35'], ['BONE', '#E9E3D6']];
   var FINAL = 1;                       // the colorway they "pick"
   var PRINT = { text: 'PLUS LA', sub: 'PEOPLE LIKE US' };
@@ -26,9 +31,11 @@
   var mk = function (id, o) { return window.PLUSMockup ? PLUSMockup.svg(id, o) : ''; };
 
   function build(root, opts) {
+    var L = opts.vertical ? LAYOUT.v : LAYOUT.h;
     root.classList.add('pr-reel');
+    if (opts.vertical) root.classList.add('pr-v');
     root.innerHTML =
-      '<div class="pr-stage" style="width:' + W + 'px;height:' + H + 'px">' +
+      '<div class="pr-stage" style="width:' + L.W + 'px;height:' + L.H + 'px">' +
         '<div class="pr-grid"></div>' +
         // scene 1: design
         '<div class="pr-s1">' +
@@ -76,6 +83,7 @@
       '</div>';
     var q = function (s) { return root.querySelector(s); }, qa = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
     return {
+      L: L,
       stage: q('.pr-stage'), s1: q('.pr-s1'), s2: q('.pr-s2'), s3: q('.pr-s3'), end: q('.pr-end'),
       layers: qa('.pr-layer[data-c]'), printed: q('.pr-printed'), stamp: q('.pr-stamp'), hood: q('.pr-hood'),
       sws: qa('.pr-sw'), ring: q('.pr-ring'), cursor: q('.pr-cursor'), swatches: q('.pr-swatches'),
@@ -133,8 +141,9 @@
     tf(e.ring, 'translateY(' + ry.toFixed(1) + 'px)');
     // cursor travels to the swatch, then to the chest for the print
     var cx, cy;
-    if (t < 2.4) { cx = 1010; cy = 236 + ry; }
-    else { var m = ease(seg(t, 2.3, 2.7)); cx = lerp(1010, 640, m); cy = lerp(236 + ry, 360, m); }
+    var L = e.L;
+    if (t < 2.4) { cx = L.swX; cy = L.swY + ry; }
+    else { var m = ease(seg(t, 2.3, 2.7)); cx = lerp(L.swX, L.printX, m); cy = lerp(L.swY + ry, L.printY, m); }
     var press = (t > 2.25 && t < 2.35) || (t > 2.7 && t < 2.82) || steps.some(function (s) { return t > s - 0.06 && t < s + 0.04 && s > 0; });
     tf(e.cursor, 'translate(' + cx.toFixed(1) + 'px,' + cy.toFixed(1) + 'px) scale(' + (press ? 0.8 : 1) + ')');
     op(e.cursor, seg(t, 0.4, 0.7) * (1 - seg(t, 3.3, 3.6)));
@@ -157,7 +166,7 @@
     var speed = 150; // px per second
     var gap = 190;
     e.items.forEach(function (it, j) {
-      var x = -220 + j * gap - lt * speed + 520;
+      var x = -220 + j * gap - lt * speed + e.L.lineX;
       while (x < -260) x += gap * e.items.length;
       tf(it, 'translateX(' + x.toFixed(1) + 'px)');
     });
@@ -191,9 +200,9 @@
   }
 
   function fit(root, e) {
-    var w = root.clientWidth || W;
-    e.stage.style.transform = 'scale(' + (w / W) + ')';
-    root.style.height = (w * H / W) + 'px';
+    var w = root.clientWidth || e.L.W;
+    e.stage.style.transform = 'scale(' + (w / e.L.W) + ')';
+    root.style.height = (w * e.L.H / e.L.W) + 'px';
   }
 
   function mount(root, opts) {
