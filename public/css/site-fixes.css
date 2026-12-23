@@ -316,3 +316,38 @@ img,svg,video{max-width:100%;}
 @media(max-width:380px){.nav-logo-img .nl-word{display:none;}}
 .nav-logo.nav-logo-img{margin-right:22px;flex:none;}
 @media(max-width:480px){.nav-logo-img .nl-word{display:none;}.nav-logo.nav-logo-img{margin-right:6px;}}
+
+/* ── Navigation as a filing drawer: manila index tabs with file numbers.
+      The open folder rises, gets a black number sticker and joins the page below. ── */
+@media(min-width:901px){
+  #main-nav{align-items:stretch;}
+  #main-nav .nav-logo,#main-nav .nav-right{align-self:center;}
+  #nav-links{flex:1;min-width:0;align-self:stretch;display:flex;align-items:flex-end;justify-content:center;gap:0;padding:0 10px;margin-bottom:-1px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;counter-reset:file;}
+  #nav-links::-webkit-scrollbar{display:none;}
+  #nav-links .nav-link{position:relative;flex:0 0 auto;height:40px;margin:0 -4px 0 0;padding:0 16px !important;
+    display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;white-space:nowrap;
+    font-family:var(--fm) !important;font-size:10px !important;letter-spacing:.09em !important;text-transform:uppercase;color:#5E584C !important;line-height:1.1;
+    background:linear-gradient(#E9E0CB,#DFD5BD) !important;border:none !important;border-radius:0 !important;
+    clip-path:polygon(0 100%,7px 0,calc(100% - 7px) 0,100% 100%);
+    box-shadow:inset 0 -1px 0 rgba(17,17,17,.6);text-decoration:none !important;transition:height .18s ease,background .18s;counter-increment:file;}
+  /* folder outline (clip-path trims real borders, so draw it as a thin frame) */
+  #nav-links .nav-link::before{content:'';position:absolute;inset:0;pointer-events:none;background:rgba(17,17,17,.5);
+    clip-path:polygon(0 100%,7px 0,calc(100% - 7px) 0,100% 100%,calc(100% - 1px) 100%,calc(100% - 7.6px) 1px,7.6px 1px,1px 100%);}
+  /* file number, like the code on an index label */
+  #nav-links .nav-link::after{content:counter(file,decimal-leading-zero);order:-1;font-size:8px;letter-spacing:.14em;color:#8C8473;font-weight:400;padding:1px 3px;margin-left:-3px;}
+  #nav-links .nav-link:hover{height:44px;background:linear-gradient(#F0E8D6,#E6DDC7) !important;color:#141414 !important;z-index:2;}
+  #nav-links .nav-link.active{height:48px;background:var(--bg,#F4F2EE) !important;color:#141414 !important;font-weight:700;z-index:3;box-shadow:none;}
+  #nav-links .nav-link.active::after{background:#141414;color:#F4F2EE;}
+  /* "Join as producer" is the black folder at the back of the drawer, unnumbered */
+  #nav-links .nav-link[onclick*="apply"]{counter-increment:none;background:#141414 !important;color:#F4F2EE !important;margin-left:12px;justify-content:center;}
+  #nav-links .nav-link[onclick*="apply"]::after{content:'APPLY';color:#B9B09C;}
+  #nav-links .nav-link[onclick*="apply"]:hover{background:#2a2a2a !important;color:#fff !important;}
+}
+@media(min-width:901px) and (max-width:1380px){
+  #nav-links .nav-link{padding:0 12px !important;font-size:9px !important;letter-spacing:.06em !important;}
+  #main-nav .nav-logo .nl-word{display:none;}
+}
+@media(min-width:901px) and (max-width:1180px){
+  #nav-links .nav-link[onclick*="apply"],#nav-links .nav-link[onclick*="about"]{display:none;}
+  #main-nav .nav-right [onclick*="requireAuthThenPost"]{display:none;}
+}
