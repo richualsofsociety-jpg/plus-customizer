@@ -17,14 +17,14 @@ src="https://www.facebook.com/tr?id=620249220836024&ev=PageView&noscript=1"/></n
 <!-- End Meta Pixel -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="PeopleLikeUsStudios&#8482; &#8212; the marketplace for fashion design and production. Design your piece, hire creatives and get it made by verified studios. Hollywood, CA.">
+<meta name="description" content="PeopleLikeUsStudios&#8482; &#8212; a community of creators and verified producers. Bring a sketch, a photo or an AI design and get it made for real. Hollywood, CA.">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <meta name="theme-color" content="#F4F2EE">
 <meta property="og:type" content="website">
 <meta property="og:title" content="P.L.U.S. | People Like Us Studios">
-<meta property="og:description" content="Design / Production / Printing / Direction. Design your piece and get it made by verified studios. Hollywood, CA.">
+<meta property="og:description" content="Got an idea, even an AI design? Find the people who make it. Verified producers, pattern makers and creatives in one community. Hollywood, CA.">
 <meta property="og:image" content="/img/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <title>P.L.U.S. &#8212; Fashion design &amp; production marketplace</title>
@@ -1121,13 +1121,13 @@ html:not(.light) .mcanvas{background:#1A1917;background-image:linear-gradient(rg
     <div class="hx-hud hx-hud-l">SYS://PLUS.STUDIO<br>LAT 34.0928° N · LON 118.3287° W</div>
     <div class="hx-hud hx-hud-r"><span class="hx-dot"></span>NETWORK ONLINE<br>BUILD 2026.12 · HOLLYWOOD, CA</div>
 
-    <div class="hx-eyebrow">[ PEOPLELIKEUSSTUDIOS™ — DESIGN × MANUFACTURING ]</div>
-    <h1 class="hx-title">The marketplace for<br><em>fashion design</em> <span class="hx-amp">+</span> <em>production</em></h1>
-    <p class="hx-sub">From first sketch to finished garment. Design your piece, team up with creatives, and get it made by verified studios, all in one place.</p>
+    <div class="hx-eyebrow">[ PEOPLELIKEUSSTUDIOS™ — A COMMUNITY OF MAKERS ]</div>
+    <h1 class="hx-title">Got an idea?<br>Find <em>people</em> <span class="hx-amp">who</span> <em>make it.</em></h1>
+    <p class="hx-sub">Bring a sketch, a photo, or a design you made with AI. Our community of verified producers, pattern makers and creatives will make it real, and we stay with you from quote to delivery.</p>
     <div class="hx-ctas">
-      <button class="hx-btn gold" onclick="showPage('studio')">▸ START DESIGNING</button>
-      <button class="hx-btn" onclick="requireAuthThenPost()">▸ START YOUR PROJECT</button>
-      <button class="hx-btn ghost" onclick="showPage('producers')">BROWSE PRODUCERS</button>
+      <button class="hx-btn gold" onclick="plusOpenRequest(null,{service:'ai'})">▸ GET MY DESIGN MADE</button>
+      <button class="hx-btn" onclick="showPage('producers')">▸ FIND A MAKER</button>
+      <button class="hx-btn ghost" onclick="document.getElementById('how-it-works').scrollIntoView({behavior:'smooth'})">HOW IT WORKS</button>
     </div>
     <figure class="hx-reel-wrap hx-ph" id="hx-ph" aria-label="Real pieces made by P.L.U.S.">
       <div class="hx-ph-stage">
@@ -1150,20 +1150,59 @@ html:not(.light) .mcanvas{background:#1A1917;background-image:linear-gradient(rg
   <!-- Production line readout -->
   <div class="hx-marquee" aria-hidden="true">
     <div class="hx-track">
-      <span>PATTERN MAKING</span><i>///</i><span>GRAPHIC DESIGN</span><i>///</i><span>EMBROIDERY</span><i>///</i><span>CUT &amp; SEW</span><i>///</i><span>SCREEN PRINTING</span><i>///</i><span>BRAND IDENTITY</span><i>///</i><span>TECH PACKS</span><i>///</i><span>STYLING</span><i>///</i><span>SAMPLING</span><i>///</i><span>PHOTOGRAPHY</span><i>///</i>
-      <span>PATTERN MAKING</span><i>///</i><span>GRAPHIC DESIGN</span><i>///</i><span>EMBROIDERY</span><i>///</i><span>CUT &amp; SEW</span><i>///</i><span>SCREEN PRINTING</span><i>///</i><span>BRAND IDENTITY</span><i>///</i><span>TECH PACKS</span><i>///</i><span>STYLING</span><i>///</i><span>SAMPLING</span><i>///</i><span>PHOTOGRAPHY</span><i>///</i>
+      <span>AI DESIGNS MADE REAL</span><i>///</i><span>PATTERN MAKING</span><i>///</i><span>GRAPHIC DESIGN</span><i>///</i><span>EMBROIDERY</span><i>///</i><span>CUT &amp; SEW</span><i>///</i><span>SCREEN PRINTING</span><i>///</i><span>BRAND IDENTITY</span><i>///</i><span>TECH PACKS</span><i>///</i><span>STYLING</span><i>///</i><span>SAMPLING</span><i>///</i><span>PHOTOGRAPHY</span><i>///</i>
+      <span>AI DESIGNS MADE REAL</span><i>///</i><span>PATTERN MAKING</span><i>///</i><span>GRAPHIC DESIGN</span><i>///</i><span>EMBROIDERY</span><i>///</i><span>CUT &amp; SEW</span><i>///</i><span>SCREEN PRINTING</span><i>///</i><span>BRAND IDENTITY</span><i>///</i><span>TECH PACKS</span><i>///</i><span>STYLING</span><i>///</i><span>SAMPLING</span><i>///</i><span>PHOTOGRAPHY</span><i>///</i>
     </div>
   </div>
 
-  <!-- Dream + Decide + Design banner -->
-  <section class="wk-banner" aria-label="Dream, decide, design">
-    <picture>
-      <source media="(max-width:700px)" srcset="/img/work/g/dream-banner-sm.jpg">
-      <img src="/img/work/g/dream-banner.jpg" loading="lazy" alt="Sketch-style illustration: a designer in light-up visor glasses guides fabric through a futuristic sewing machine. Text: Dream + Decide + Design.">
-    </picture>
-    <div class="wk-banner-bar">
-      <span>// FROM IDEA TO GARMENT</span>
-      <button class="wk-btn" onclick="showPage('studio')">▸ START DESIGNING</button>
+
+  <!-- 01 What we do -->
+  <section class="st" id="what-we-do" aria-labelledby="st-do-h">
+    <div class="st-in">
+      <div class="st-kicker">// 01 — WHAT WE DO</div>
+      <h2 class="st-h2" id="st-do-h">We connect people with ideas to <em>people who make things.</em></h2>
+      <p class="st-lede">P.L.U.S. (People Like Us Studios) is a design and production community based in Hollywood. You bring the idea. We find the right maker, check it can be made, and look after the money and paperwork until it's in your hands.</p>
+      <div class="st-cards">
+        <div class="st-card"><span class="st-n">A</span><b>Make it</b><p>Apparel, hardware, stage wear, rugs, flags and more. Made in our studio or by a verified producer.</p></div>
+        <div class="st-card"><span class="st-n">B</span><b>Match you</b><p>Post your project and verified producers bid with price and turnaround. Or hire a pattern maker, designer or stylist.</p></div>
+        <div class="st-card"><span class="st-n">C</span><b>Protect you</b><p>Clear quotes, purchase orders, and payments held on the platform. Producers are reviewed before they get the Verified badge.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 How it works -->
+  <section class="st st-alt" id="how-it-works" aria-labelledby="st-how-h">
+    <div class="st-in">
+      <div class="st-kicker">// 02 — HOW IT WORKS</div>
+      <h2 class="st-h2" id="st-how-h">From idea to your door, <em>in five steps.</em></h2>
+      <ol class="st-steps">
+        <li><span class="st-n">01</span><b>Bring your idea</b><p>Upload a sketch, a photo, a mood board, or an AI image. Tell us the garment, quantity and deadline.</p></li>
+        <li><span class="st-n">02</span><b>Get a quote</b><p>We check it can be made and send a quote with a purchase order, or verified producers bid on it.</p></li>
+        <li><span class="st-n">03</span><b>Approve &amp; pay 50%</b><p>Approve the quote and pay a 50% deposit by card or tokens. Production starts.</p></li>
+        <li><span class="st-n">04</span><b>Sample &amp; make</b><p>Approve a sample if you need one, then your producer makes the run. You see progress in your dashboard.</p></li>
+        <li><span class="st-n">05</span><b>Pay the rest &amp; ship</b><p>Pay the 50% balance before shipping and your pieces are on their way.</p></li>
+      </ol>
+      <div class="st-row">
+        <button class="wk-btn solid" onclick="plusOpenRequest()">▸ START A REQUEST</button>
+        <button class="wk-btn" onclick="showPage('faq')">READ THE FAQ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 AI design to real life -->
+  <section class="st" id="ai-to-real" aria-labelledby="st-ai-h">
+    <div class="st-in">
+      <div class="st-kicker">// 03 — AI DESIGN → REAL LIFE</div>
+      <h2 class="st-h2" id="st-ai-h">Made it with AI? <em>Wear it for real.</em></h2>
+      <p class="st-lede">Designs from any AI image tool are welcome. We work out the garment, fabric, print or hardware it needs, and a verified producer makes it.</p>
+      <div class="st-ai">
+        <figure><img src="/img/work/g/ai-design.jpg" loading="lazy" alt="An AI-style sketch of a designer in light-up visor glasses, used as an example design."><figcaption><span class="st-n">01</span>Your AI image</figcaption></figure>
+        <i aria-hidden="true">→</i>
+        <figure><img src="/img/work/g/collar-hardware.jpg" loading="lazy" alt="Metal clips being set on a collar."><figcaption><span class="st-n">02</span>A verified maker builds it</figcaption></figure>
+        <i aria-hidden="true">→</i>
+        <figure><img src="/img/work/g/tee-wasteland.jpg" loading="lazy" alt="The finished graphic tee with metal hardware."><figcaption><span class="st-n">03</span>You wear it</figcaption></figure>
+      </div>
+      <div class="st-row"><button class="wk-btn solid" onclick="plusOpenRequest(null,{service:'ai'})">▸ UPLOAD MY AI DESIGN</button></div>
     </div>
   </section>
 
@@ -1245,39 +1284,45 @@ html:not(.light) .mcanvas{background:#1A1917;background-image:linear-gradient(rg
   </div>
 
   <!-- Two sides: design + production -->
-  <section class="hx-section">
-    <div class="hx-kicker">// 01 — ONE PLATFORM, TWO SIDES</div>
-    <h2 class="hx-h2">Where ideas <em>become</em> clothing.</h2>
-    <div class="hx-sides">
-      <div class="hx-side">
-        <div class="hx-side-head"><span class="hx-side-tag">MODULE_A</span><span class="hx-side-tag">DESIGN</span></div>
-        <div class="hx-side-title">Create something <em>yours.</em></div>
-        <ul class="hx-list">
-          <li onclick="showPage('studio')"><b>Design Studio</b><span>Pick a garment, choose colors and fabric, upload your artwork, and request a quote.</span><i>→</i></li>
-          <li onclick="showPage('marketplace')"><b>Designs for sale</b><span>Buy patterns, tech packs and artwork from independent designers, or sell your own.</span><i>→</i></li>
-          <li onclick="requireAuthThenPost()"><b>Hire a creative</b><span>Graphic design, pattern making, styling, brand identity, photography.</span><i>→</i></li>
-        </ul>
+  <!-- 04 Join: what Creators and Producers are -->
+  <section class="st st-alt" id="join" aria-labelledby="st-join-h">
+    <div class="st-in">
+      <div class="st-kicker">// 04 — JOIN P.L.U.S.</div>
+      <h2 class="st-h2" id="st-join-h">Two ways to be part of it. <em>Which one are you?</em></h2>
+      <p class="st-lede">Everyone on P.L.U.S. joins as a <b>Creator</b>, a <b>Producer</b>, or both. It's free to join, and you can switch later.</p>
+      <div class="st-roles">
+        <article class="st-role">
+          <div class="st-role-top"><span class="st-n">CREATOR</span><span class="st-role-tag">YOU HAVE AN IDEA</span></div>
+          <h3>A Creator is anyone who wants something made.</h3>
+          <p class="st-who"><b>Who:</b> designers, artists, musicians, small brands, or someone with a single design, even one made with AI. No experience needed.</p>
+          <ul>
+            <li>Send us your idea or post it as a project</li>
+            <li>Get a quote from us, or bids from verified producers</li>
+            <li>Pay a 50% deposit to start and the rest before shipping</li>
+            <li>Track everything in your dashboard, then wear it</li>
+          </ul>
+          <p class="st-cost"><b>Cost:</b> free to join. You only pay for what you order.</p>
+          <button class="wk-btn solid" onclick="plusJoinAs('creator')">▸ JOIN AS A CREATOR</button>
+        </article>
+        <article class="st-role dark">
+          <div class="st-role-top"><span class="st-n">PRODUCER</span><span class="st-role-tag">YOU MAKE THINGS</span></div>
+          <h3>A Producer is a person or shop that makes things for others.</h3>
+          <p class="st-who"><b>Who:</b> print shops, sewing studios, embroiderers, pattern makers, metalworkers, rug makers, and designers or stylists who take on work for clients.</p>
+          <ul>
+            <li>Apply and show us your work</li>
+            <li>Our board reviews it and gives you the ✓ Verified badge</li>
+            <li>Bid on real projects with your price and turnaround</li>
+            <li>Get paid through P.L.U.S.: a deposit before you start, the balance before you ship</li>
+          </ul>
+          <p class="st-cost"><b>Cost:</b> free to apply and free to bid.</p>
+          <button class="wk-btn solid" onclick="plusJoinAs('producer')">▸ APPLY AS A PRODUCER</button>
+        </article>
       </div>
-      <div class="hx-side dark">
-        <div class="hx-side-head"><span class="hx-side-tag">MODULE_B</span><span class="hx-side-tag">PRODUCTION</span></div>
-        <div class="hx-side-title">Get it <em>made.</em></div>
-        <ul class="hx-list">
-          <li onclick="requireAuthThenPost()"><b>Post a job</b><span>Garment, quantity, method, timeline. Free to post.</span><i>→</i></li>
-          <li onclick="showPage('jobs')"><b>Get bids</b><span>Verified studios worldwide bid with their price and turnaround.</span><i>→</i></li>
-          <li onclick="showPage('producers')"><b>Pick &amp; produce</b><span>Accept the best bid, pay the deposit, and your producer gets to work.</span><i>→</i></li>
-        </ul>
+      <div class="st-faq">
+        <div><b>Not sure which one?</b><p>Start as a Creator. You can become a Producer later from your dashboard.</p></div>
+        <div><b>Do I need to know how clothes are made?</b><p>No. Tell us what you want in your own words and we'll work out the fabric, method and details with you.</p></div>
+        <div><b>How do I know a producer is good?</b><p>Look for the ✓ Verified badge. It means our board has reviewed their past work.</p></div>
       </div>
-    </div>
-  </section>
-
-  <!-- How it works -->
-  <section class="hx-section hx-steps-wrap">
-    <div class="hx-kicker">// 02 — PRODUCTION PIPELINE</div>
-    <div class="hx-steps">
-      <div class="hx-step"><div class="hx-step-n">STEP_01</div><div class="hx-step-t">Dream it</div><div class="hx-step-d">Start in the Design Studio or bring your own sketch, mood board or tech pack.</div></div>
-      <div class="hx-step"><div class="hx-step-n">STEP_02</div><div class="hx-step-t">Design it</div><div class="hx-step-d">Refine it yourself or bring in a pattern maker, graphic designer or stylist.</div></div>
-      <div class="hx-step"><div class="hx-step-n">STEP_03</div><div class="hx-step-t">Post it</div><div class="hx-step-d">Share your project and get bids from verified studios.</div></div>
-      <div class="hx-step"><div class="hx-step-n">STEP_04</div><div class="hx-step-t">Wear it</div><div class="hx-step-d">Pick your producer, approve the sample, and launch your piece.</div></div>
     </div>
   </section>
 

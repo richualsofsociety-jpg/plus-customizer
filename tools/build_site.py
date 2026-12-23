@@ -105,7 +105,7 @@ b = s.index('  <!-- CTA -->')
 s = s[:a] + (root / 'site/home.html').read_text() + s[b:]
 rep('Join creators and producers already using P.L.U.S.', 'Join the designers, creators and producers already using P.L.U.S.')
 rep('<meta name="description" content="PeopleLikeUsStudios&#8482; &#8212; Custom clothing production. Hollywood, CA.">',
-    '<meta name="description" content="PeopleLikeUsStudios&#8482; &#8212; the marketplace for fashion design and production. Design your piece, hire creatives and get it made by verified studios. Hollywood, CA.">')
+    '<meta name="description" content="PeopleLikeUsStudios&#8482; &#8212; a community of creators and verified producers. Bring a sketch, a photo or an AI design and get it made for real. Hollywood, CA.">')
 rep('<title>P.L.U.S. &#8212; PeopleLikeUsStudios&#8482;</title>',
     '<title>P.L.U.S. &#8212; Fashion design &amp; production marketplace</title>')
 
@@ -125,7 +125,7 @@ rep('''<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns
 <meta name="theme-color" content="#F4F2EE">
 <meta property="og:type" content="website">
 <meta property="og:title" content="P.L.U.S. | People Like Us Studios">
-<meta property="og:description" content="Design / Production / Printing / Direction. Design your piece and get it made by verified studios. Hollywood, CA.">
+<meta property="og:description" content="Got an idea, even an AI design? Find the people who make it. Verified producers, pattern makers and creatives in one community. Hollywood, CA.">
 <meta property="og:image" content="/img/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">''')
 

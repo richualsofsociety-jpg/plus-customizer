@@ -46,6 +46,7 @@
 
   /* ── options ─────────────────────────────────────────────────────── */
   var SERVICES = [
+    { id: 'ai',       t: 'AI design → real piece', d: 'Upload an image you made with AI. We work out how to make it and match a verified producer.' },
     { id: 'decorate', t: 'Blanks + decoration', d: 'Print, embroider or dye on ready-made blanks.' },
     { id: 'cutsew',   t: 'Cut & sew',           d: 'Made from scratch to your pattern or reference.' },
     { id: 'sample',   t: 'Sample / prototype',  d: 'One-offs to perfect fit and finish before a run.' },
@@ -213,7 +214,8 @@
     },
     function filesTiming() {
       return '<h2 class="rq-h">Files &amp; timing</h2>' +
-        label('Artwork, references, photos', 'up to ' + MAX_FILES + ' files, ' + MAX_MB + ' MB each') +
+        label(F.service === 'ai' ? 'Your AI design (and any references)' : 'Artwork, references, photos', 'up to ' + MAX_FILES + ' files, ' + MAX_MB + ' MB each') +
+        (F.service === 'ai' ? '<p class="rq-fine" style="margin:-4px 0 10px">Upload the biggest version of the image you have. If the AI tool gave you several versions, add the ones you like most.</p>' : '') +
         '<label class="rq-drop" id="rq-drop"><input type="file" id="rq-file" multiple accept="image/*,.pdf,.ai,.eps,.psd,.svg,.zip" hidden>' +
           '<b>Drop files here or tap to upload</b><span>PNG, JPG, HEIC, PDF, AI, PSD, SVG, ZIP — sketches, mood boards and photos of things you love all help.</span></label>' +
         '<div class="rq-files" id="rq-files">' + filesHTML() + '</div>' +
@@ -551,6 +553,7 @@
       F.garment = garmentId; if (!F.service) F.service = 'decorate'; F.step = Math.max(F.step, 1);
     }
     if (opts && opts.studio) { useStudio(readStudio()); F.step = Math.max(F.step, 1); }
+    if (opts && opts.service && SERVICES.some(function (x) { return x.id === opts.service; })) { F.service = opts.service; }
     save();
     showPage('request');
     render();

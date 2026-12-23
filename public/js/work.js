@@ -52,3 +52,14 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+/* Homepage "Join" buttons: open sign-up with the role already picked (or go to the right page if signed in). */
+window.plusJoinAs = function (role) {
+  if (typeof currentUser !== 'undefined' && currentUser) { showPage(role === 'producer' ? 'apply' : 'profile'); return; }
+  try {
+    if (typeof openModal === 'function') openModal();
+    isSignup = true;                       // global from the main page script
+    if (typeof setModalMode === 'function') setModalMode();
+    if (typeof modalPickRole === 'function') modalPickRole(role);
+  } catch (e) { if (typeof openModal === 'function') openModal(); }
+};
