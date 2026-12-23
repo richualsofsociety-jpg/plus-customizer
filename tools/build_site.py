@@ -103,7 +103,7 @@ rep('<html lang="en">', '<html lang="en" class="light">')
 a = s.index('  <!-- Hero -->')
 b = s.index('  <!-- CTA -->')
 s = s[:a] + (root / 'site/home.html').read_text() + s[b:]
-rep('Join creators and producers already using P.L.U.S.', 'Join the designers, creators and producers already using P.L.U.S.')
+rep('Join creators and producers already using P.L.U.S.', 'Join the new age of creators. Connect with the people who make it, all from home.')
 rep('<meta name="description" content="PeopleLikeUsStudios&#8482; &#8212; Custom clothing production. Hollywood, CA.">',
     '<meta name="description" content="PeopleLikeUsStudios&#8482; &#8212; a community of creators and verified producers. Bring a sketch, a photo or an AI design and get it made for real. Hollywood, CA.">')
 rep('<title>P.L.U.S. &#8212; PeopleLikeUsStudios&#8482;</title>',
