@@ -1,10 +1,17 @@
-// Supabase Edge Function: starts a Stripe payment for a contract, or for
-// P.L.U.S. Tokens.
+// Supabase Edge Function: starts a Stripe payment for a marketplace order,
+// a studio quote, or P.L.U.S. Tokens.
 //
 // Orders: the browser sends only { contract_id, kind: "deposit" | "balance" }.
 // The amount is read from the contract in the database (which takes its
 // price from the producer's bid), so nobody can pay less than they owe.
 // Only the client who accepted the bid can pay for it.
+//
+// Studio quotes: { request_id, kind: "deposit" | "balance" }. The amount
+// comes from the quote the admin set (plus_request_due in fees.sql). Only
+// the person who sent the request can pay it.
+//
+// Orders and studio quotes include the P.L.U.S. service fee
+// (plus_fee_cents in fees.sql). Buying tokens has no fee.
 //
 // Tokens: { kind: "tokens", dollars: 5–2000 (1 token = 10¢; +5% at $50, +10% at $100, +15% at $250), gift?: { email, name, message,
 // design, theme, sender_name } }. Tokens are only credited
@@ -92,8 +99,49 @@ Deno.serve(async (req) => {
     return reply({ clientSecret: pi.client_secret, amount: cents, currency: "usd", tokens, bonus_pct: bonusPct, order_id: order.id, gift_id: giftId });
   }
 
-  const contractId = String(body.contract_id ?? "");
   const kind = body.kind === "balance" ? "balance" : "deposit";
+  const feeFor = async (base: number) => {
+    const { data, error } = await db.rpc("plus_fee_cents", { p_cents: base });
+    if (error) throw new Error("fee: " + error.message);
+    return Number(data) || 0;
+  };
+
+  // ── studio quote (Get It Made) ──
+  if (body.request_id) {
+    const requestId = String(body.request_id);
+    if (!/^[0-9a-f-]{36}$/i.test(requestId)) return reply({ error: "Unknown request." }, 400);
+    const { data: r } = await db.from("production_requests").select("*").eq("id", requestId).maybeSingle();
+    if (!r || r.user_id !== user.id) return reply({ error: "Request not found." }, 404);
+    const { data: due, error: derr } = await db.rpc("plus_request_due_id", { p_request: r.id, p_kind: kind });
+    if (derr) return reply({ error: "Payments for studio quotes aren't set up yet (run fees.sql)." }, 503);
+    const base = Number(due) || 0;
+    if (base < 50) return reply({ error: kind === "deposit" ? "This deposit isn't due." : "The balance isn't due." }, 409);
+    const fee = await feeFor(base);
+    const amount = base + fee;
+    const currency = String(r.currency || "USD").toLowerCase();
+    const label = "REQ-" + String(r.id).slice(0, 6).toUpperCase();
+    if (r.stripe_payment_intent) {
+      try {
+        const pi = await stripe.paymentIntents.retrieve(r.stripe_payment_intent);
+        if (pi.metadata?.kind === kind && pi.amount === amount && pi.currency === currency &&
+            !["succeeded", "canceled"].includes(pi.status)) {
+          return reply({ clientSecret: pi.client_secret, amount, base, fee, currency });
+        }
+      } catch (_) { /* create a new one */ }
+    }
+    const pi = await stripe.paymentIntents.create({
+      amount, currency,
+      automatic_payment_methods: { enabled: true },
+      receipt_email: user.email ?? undefined,
+      description: `P.L.U.S. studio quote ${kind} — ${label}${r.project_name ? " " + r.project_name : ""} (incl. service fee)`,
+      metadata: { request_id: r.id, kind, client_id: user.id, base_cents: String(base), fee_cents: String(fee) },
+    });
+    await db.from("production_requests").update({ stripe_payment_intent: pi.id }).eq("id", r.id);
+    return reply({ clientSecret: pi.client_secret, amount, base, fee, currency });
+  }
+
+  // ── marketplace order (contract) ──
+  const contractId = String(body.contract_id ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(contractId)) return reply({ error: "Unknown order." }, 400);
 
   const { data: c } = await db.from("contracts").select("*").eq("id", contractId).maybeSingle();
@@ -102,9 +150,11 @@ Deno.serve(async (req) => {
   const due = kind === "deposit" ? c.status === "pending_deposit" : c.status === "deposit_paid";
   if (!due) return reply({ error: kind === "deposit" ? "This deposit is already paid." : "The balance isn't due." }, 409);
 
-  const amount = Math.round(Number(kind === "deposit" ? c.deposit_amount : c.balance_amount) * 100);
+  const base = Math.round(Number(kind === "deposit" ? c.deposit_amount : c.balance_amount) * 100);
   const currency = String(c.currency || "USD").toLowerCase();
-  if (!(amount >= 50)) return reply({ error: "This order has no amount to pay." }, 400);
+  if (!(base >= 50)) return reply({ error: "This order has no amount to pay." }, 400);
+  const fee = await feeFor(base);
+  const amount = base + fee;
 
   // reuse the open payment for this order if there is one
   if (c.stripe_payment_intent) {
@@ -112,7 +162,7 @@ Deno.serve(async (req) => {
       const pi = await stripe.paymentIntents.retrieve(c.stripe_payment_intent);
       if (pi.metadata?.kind === kind && pi.amount === amount && pi.currency === currency &&
           !["succeeded", "canceled"].includes(pi.status)) {
-        return reply({ clientSecret: pi.client_secret, amount, currency });
+        return reply({ clientSecret: pi.client_secret, amount, base, fee, currency });
       }
     } catch (_) { /* fall through and create a new one */ }
   }
@@ -122,9 +172,9 @@ Deno.serve(async (req) => {
     currency,
     automatic_payment_methods: { enabled: true },
     receipt_email: user.email ?? undefined,
-    description: `P.L.U.S. ${kind} — ${c.garment ?? "order"} × ${c.qty ?? ""} (${c.producer_name ?? "producer"})`,
-    metadata: { contract_id: c.id, job_id: c.job_id ?? "", kind, client_id: user.id },
+    description: `P.L.U.S. ${kind} — ${c.garment ?? "order"} × ${c.qty ?? ""} (${c.producer_name ?? "producer"}), incl. service fee`,
+    metadata: { contract_id: c.id, job_id: c.job_id ?? "", kind, client_id: user.id, base_cents: String(base), fee_cents: String(fee) },
   });
   await db.from("contracts").update({ stripe_payment_intent: pi.id }).eq("id", c.id);
-  return reply({ clientSecret: pi.client_secret, amount, currency });
+  return reply({ clientSecret: pi.client_secret, amount, base, fee, currency });
 });

@@ -242,6 +242,19 @@ The PO number is `PO-` + the first 8 characters of the order id, and the order e
    **PURCHASE ORDER ↓** button (they need to have sent the request while signed in).
 Long POs tighten their spacing to fit one Letter page; very long ones print over several pages.
 
+### 15. Service fee and paying studio quotes
+P.L.U.S. earns a **5% service fee** on every production payment: deposits and balances for marketplace orders and
+for studio quotes, by card or with tokens. Producers get their full price. Buying tokens has no fee; the fee
+applies when tokens are spent on production. Checkout shows the fee as its own line before anyone pays.
+1. Run `supabase/fees.sql` once in the Supabase SQL Editor (eighth script; safe to rerun).
+2. Redeploy `create-payment` and `stripe-webhook` (the amount checks now include the fee and studio quotes).
+3. Customers see **APPROVE & PAY DEPOSIT** on a quoted studio request in Dashboard → Orders, then **PAY BALANCE**
+   before shipping. Paying the deposit moves the request to **In production**.
+- **Change the fee:** edit the number in `plus_fee_pct()` at the top of `fees.sql` and run it again. Checkout,
+  card payments and token payments all read it from there. Also update the "5%" wording on the homepage Join
+  section, How it works step 3, and the Terms ("Service fee").
+- **Revenue:** every fee collected is a row in the `platform_fees` table (Supabase → Table Editor). Only admins can read it.
+
 ## Notes
 - Guests can request quotes and upload artwork without an account; files are private and only
   the uploader (if signed in) and admins can download them.

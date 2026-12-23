@@ -465,16 +465,41 @@
   };
 
   /* ── pay an order with tokens (Orders tab) ───────────────────────── */
+  // The P.L.U.S. service fee is added to production payments (plusFee from payments.js, fees.sql on the server)
+  function withFee(dollars) {
+    var base = Math.round(Number(dollars || 0) * 100);
+    var fee = window.plusFee ? plusFee.cents(base) : 0;
+    return { base: base, fee: fee, all: base + fee, pct: window.plusFee ? plusFee.pct() : 0 };
+  }
+  function confirmTokens(what, f) {
+    return confirm('Pay ' + what + ' with tokens?\n\n' + money(f.base / 100) + ' + ' + money(f.fee / 100) + ' P.L.U.S. service fee (' + f.pct + '%)\n= ◆ ' + fmt(Math.round(f.all / TOKEN_CENTS * 10) / 10) + ' tokens');
+  }
   window.plusPayWithTokens = function (contractId, kind) {
     signedIn(async function () {
+      if (window.plusFee) await plusFee.load();
       var c = await sb().from('contracts').select('*').eq('id', contractId).maybeSingle();
       var o = c.data; if (!o) { toast('Order not found.'); return; }
-      var amt = kind === 'deposit' ? o.deposit_amount : o.balance_amount;
-      if (!confirm('Pay ' + (kind === 'deposit' ? 'the deposit' : 'the balance') + ' of ' + money(amt) + ' with ◆ ' + fmt(Math.round(Number(amt) * PER_DOLLAR * 10) / 10) + ' tokens?')) return;
+      var f = withFee(kind === 'deposit' ? o.deposit_amount : o.balance_amount);
+      if (!confirmTokens(kind === 'deposit' ? 'the deposit' : 'the balance', f)) return;
       var r = await sb().rpc('plus_pay_with_tokens', { p_contract: contractId, p_kind: kind });
       if (r.error) { toast(cleanErr(r.error)); return; }
       toast(kind === 'deposit' ? 'Deposit paid with tokens. Your order is in production.' : 'Paid in full with tokens. Thank you!');
-      await refreshBalance();
+      await refreshBalance(); if (window.plusRenderOrders) plusRenderOrders();
+    });
+  };
+  window.plusPayRequestWithTokens = function (requestId, kind) {
+    signedIn(async function () {
+      if (window.plusFee) await plusFee.load();
+      var q = await sb().from('production_requests').select('*').eq('id', requestId).maybeSingle();
+      var x = q.data; if (!x) { toast('Quote not found.'); return; }
+      var base = window.plusRequestDue ? plusRequestDue(x, kind) : 0;
+      if (!base) { toast('This payment isn’t due.'); return; }
+      var f = withFee(base / 100);
+      if (!confirmTokens(kind === 'deposit' ? 'the deposit for this studio quote' : 'the balance for this studio quote', f)) return;
+      var r = await sb().rpc('plus_pay_request_with_tokens', { p_request: requestId, p_kind: kind });
+      if (r.error) { toast(cleanErr(r.error)); return; }
+      toast(kind === 'deposit' ? 'Deposit paid with tokens. Your piece is going into production.' : 'Paid in full with tokens. Thank you!');
+      await refreshBalance(); if (window.plusRenderOrders) plusRenderOrders();
     });
   };
 

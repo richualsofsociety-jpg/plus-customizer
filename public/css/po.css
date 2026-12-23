@@ -76,7 +76,7 @@ html.po-open,html.po-open body{overflow:hidden;}
 .plus-order-po:hover{background:var(--white,#111);color:var(--bg,#F4F2EE);}
 
 .plus-orders-h{font-family:var(--fm);font-size:10px;letter-spacing:.2em;color:var(--muted);margin:1.6rem 0 .2rem;}
-.plus-order-studio .plus-order-money{grid-template-columns:repeat(2,1fr);}
+/* studio quote cards use the same four money columns as orders */
 .ra-po-help,.ra-po-sum{font-size:12px;color:var(--muted);margin:.2rem 0 .6rem;line-height:1.5;}
 .ra-po-t{font-family:var(--fm);font-size:12px;white-space:nowrap;padding:0 8px;}
 

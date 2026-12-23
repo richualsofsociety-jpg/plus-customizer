@@ -86,6 +86,31 @@
     if (label) b.textContent = label;
   }
 
+  /* P.L.U.S. service fee: the percent comes from the database (plus_fee_pct in fees.sql).
+     Same rounding as the server: whole 10¢ steps, so it's always whole tokens. */
+  var FEE_PCT = 5, feeLoaded = false;
+  async function loadFee() {
+    if (feeLoaded || !sb()) return FEE_PCT;
+    try { var r = await sb().rpc('plus_fee_pct'); if (!r.error && r.data != null && isFinite(Number(r.data))) FEE_PCT = Number(r.data); } catch (e) {}
+    feeLoaded = true; return FEE_PCT;
+  }
+  function feeCents(baseCents) { return Math.round(Math.max(0, baseCents) * FEE_PCT / 100 / 10) * 10; }
+  window.plusFee = { pct: function () { return FEE_PCT; }, cents: feeCents, load: loadFee };
+
+  async function loadRequest(id) {
+    var c = sb(); if (!c) return null;
+    var r = await c.from('production_requests').select('*').eq('id', id).maybeSingle();
+    return r.data || null;
+  }
+  // what's owed on a studio quote, in cents (same rules as plus_request_due in fees.sql)
+  function requestDue(x, kind) {
+    var total = Math.round(Number(x.quote_total || 0) * 100);
+    if (total <= 0) return 0;
+    if (kind === 'deposit') return (!x.deposit_paid_at && (x.status === 'quoted' || x.status === 'approved')) ? Math.round(total * 0.5) : 0;
+    return (x.deposit_paid_at && !x.balance_paid_at) ? Math.max(total - Math.round(Number(x.deposit_amount || 0) * 100), 0) : 0;
+  }
+  window.plusRequestDue = requestDue;
+
   async function loadContract(id) {
     var c = sb();
     if (!c) return null;
@@ -93,30 +118,49 @@
     return r.data || null;
   }
 
-  window.plusOpenPay = function (contractId, kind) {
+  // src: 'contract' (marketplace order, default) or 'request' (studio quote)
+  window.plusOpenPay = function (id, kind, src) {
     kind = kind === 'balance' ? 'balance' : 'deposit';
+    src = src === 'request' ? 'request' : 'contract';
     signedIn(async function () {
       var st = getStripeClient();
       if (!st) { toast('Payments are not switched on yet. Please contact the studio.'); return; }
-      var contract = await loadContract(contractId);
-      if (!contract) { toast('We couldn’t find that order. Please refresh and try again.'); return; }
-      var amount = kind === 'deposit' ? contract.deposit_amount : contract.balance_amount;
+      await loadFee();
+      var order, rows, base, cur;
+      if (src === 'request') {
+        order = await loadRequest(id);
+        if (!order) { toast('We couldn’t find that quote. Please refresh and try again.'); return; }
+        base = requestDue(order, kind); cur = order.currency || 'USD';
+        if (!base) { toast(kind === 'deposit' ? 'This deposit isn’t due.' : 'The balance isn’t due.'); return; }
+        rows = '<div class="plus-pay-row"><span>Studio quote</span><b>' + esc(window.plusStudioPONumber ? plusStudioPONumber(order.id) : 'REQ') + (order.project_name ? ' · ' + esc(order.project_name) : '') + '</b></div>' +
+          '<div class="plus-pay-row"><span>Made by</span><b>P.L.U.S. Studio</b></div>' +
+          '<div class="plus-pay-row"><span>Quote total</span><b>' + money(order.quote_total, cur) + '</b></div>';
+      } else {
+        order = await loadContract(id);
+        if (!order) { toast('We couldn’t find that order. Please refresh and try again.'); return; }
+        cur = order.currency;
+        base = Math.round(Number(kind === 'deposit' ? order.deposit_amount : order.balance_amount) * 100);
+        rows = '<div class="plus-pay-row"><span>Order</span><b>' + esc(order.garment) + ' × ' + esc(order.qty) + '</b></div>' +
+          '<div class="plus-pay-row"><span>Producer</span><b>' + esc(order.producer_name) + '</b></div>' +
+          '<div class="plus-pay-row"><span>Order total</span><b>' + money(order.total_amount, cur) + '</b></div>';
+      }
+      var fee = feeCents(base), amount = (base + fee) / 100;
 
       var m = modal();
       document.getElementById('plus-pay-title').textContent = kind === 'deposit' ? 'Pay 50% deposit' : 'Pay remaining balance';
-      document.getElementById('plus-pay-sum').innerHTML =
-        '<div class="plus-pay-row"><span>Order</span><b>' + esc(contract.garment) + ' × ' + esc(contract.qty) + '</b></div>' +
-        '<div class="plus-pay-row"><span>Producer</span><b>' + esc(contract.producer_name) + '</b></div>' +
-        '<div class="plus-pay-row"><span>Order total</span><b>' + money(contract.total_amount, contract.currency) + '</b></div>' +
-        '<div class="plus-pay-row due"><span>' + (kind === 'deposit' ? 'Deposit due now' : 'Balance due now') + '</span><b>' + money(amount, contract.currency) + '</b></div>';
+      document.getElementById('plus-pay-sum').innerHTML = rows +
+        '<div class="plus-pay-row"><span>' + (kind === 'deposit' ? 'Deposit (50%)' : 'Balance') + '</span><b>' + money(base / 100, cur) + '</b></div>' +
+        '<div class="plus-pay-row"><span>P.L.U.S. service fee (' + FEE_PCT + '%)</span><b>' + money(fee / 100, cur) + '</b></div>' +
+        '<div class="plus-pay-row due"><span>Due now</span><b id="plus-pay-due">' + money(amount, cur) + '</b></div>';
       document.getElementById('plus-pay-element').innerHTML = '<div class="plus-pay-loading">Loading secure payment form…</div>';
       setErr('');
-      setBusy(true, 'Pay ' + money(amount, contract.currency));
+      setBusy(true, 'Pay ' + money(amount, cur));
       m.style.display = 'flex';
       document.body.style.overflow = 'hidden';
 
       var res;
-      try { res = await sb().functions.invoke('create-payment', { body: { contract_id: contractId, kind: kind } }); }
+      var payBody = src === 'request' ? { request_id: id, kind: kind } : { contract_id: id, kind: kind };
+      try { res = await sb().functions.invoke('create-payment', { body: payBody }); }
       catch (e) { res = { error: e }; }
       var data = res && res.data;
       if (!data || !data.clientSecret) {
@@ -145,8 +189,13 @@
       });
       document.getElementById('plus-pay-element').innerHTML = '';
       elements.create('payment', { layout: 'tabs' }).mount('#plus-pay-element');
-      state = { contract: contract, kind: kind, elements: elements };
-      setBusy(false);
+      // the server's amount is the one that counts
+      if (data.amount && data.amount !== base + fee) {
+        var d = document.getElementById('plus-pay-due'); if (d) d.textContent = money(data.amount / 100, cur);
+        amount = data.amount / 100;
+      }
+      state = { id: id, src: src, kind: kind, elements: elements };
+      setBusy(false, 'Pay ' + money(amount, cur));
     });
   };
 
@@ -163,7 +212,7 @@
     var label = document.getElementById('plus-pay-btn').textContent;
     setErr('');
     setBusy(true, 'Processing…');
-    var back = location.origin + location.pathname + '?order=' + encodeURIComponent(state.contract.id);
+    var back = location.origin + location.pathname + '?' + (state.src === 'request' ? 'request' : 'order') + '=' + encodeURIComponent(state.id);
     var r = await st.confirmPayment({ elements: state.elements, redirect: 'if_required', confirmParams: { return_url: back } });
     if (r.error) {
       setErr(r.error.message || 'Your payment didn’t go through. Please check the details and try again.');
@@ -171,25 +220,25 @@
       return;
     }
     var pi = r.paymentIntent;
-    var id = state.contract.id, kind = state.kind;
+    var id = state.id, kind = state.kind, src = state.src;
     plusClosePay();
     if (pi && (pi.status === 'succeeded' || pi.status === 'processing')) {
       toast(pi.status === 'succeeded' ? 'Payment received. Confirming your order…' : 'Payment is processing. We’ll update your order shortly.');
-      waitForPaid(id, kind);
+      waitForPaid(id, kind, 0, src);
     }
   };
 
   // The webhook marks the order paid a moment after Stripe confirms.
-  async function waitForPaid(id, kind, tries) {
+  async function waitForPaid(id, kind, tries, src) {
     tries = tries || 0;
-    var c = await loadContract(id);
+    var c = src === 'request' ? await loadRequest(id) : await loadContract(id);
     var done = c && (kind === 'deposit' ? !!c.deposit_paid_at : !!c.balance_paid_at);
     if (done) {
       toast(kind === 'deposit' ? 'Deposit confirmed. Your order is now in production.' : 'Paid in full. Thank you!');
       renderOrders();
       return;
     }
-    if (tries < 10) setTimeout(function () { waitForPaid(id, kind, tries + 1); }, 2000);
+    if (tries < 10) setTimeout(function () { waitForPaid(id, kind, tries + 1, src); }, 2000);
     else { toast('Payment received. Your order will update in a minute.'); renderOrders(); }
   }
 
@@ -197,7 +246,7 @@
   (function handleReturn() {
     var q = new URLSearchParams(location.search);
     var secret = q.get('payment_intent_client_secret');
-    var order = q.get('order');
+    var order = q.get('order') || q.get('request'), src = q.get('request') ? 'request' : 'contract';
     if (!secret || !order) return;
     history.replaceState(null, '', location.pathname);
     var st = getStripeClient();
@@ -206,7 +255,7 @@
       var pi = r.paymentIntent;
       if (pi && (pi.status === 'succeeded' || pi.status === 'processing')) {
         toast('Payment received. Confirming your order…');
-        waitForPaid(order, (pi.metadata && pi.metadata.kind) || 'deposit');
+        waitForPaid(order, (pi.metadata && pi.metadata.kind) || 'deposit', 0, src);
       } else toast('That payment didn’t go through. You can try again from your Orders tab.');
     });
   })();
@@ -260,6 +309,7 @@
     var c = sb();
     if (!c || !u) html = '<div class="plus-orders-empty">Sign in to see your orders.</div>';
     else {
+      await loadFee();
       var r = await c.from('contracts').select('*').order('created_at', { ascending: false });
       if (r.error) html = '<div class="plus-orders-empty">Orders aren’t available yet. (' + esc(r.error.message) + ')</div>';
       else if (!r.data || !r.data.length) html = '<div class="plus-orders-empty">No orders yet. When you accept a producer’s bid, the order and its payments show up here.</div>';
@@ -269,17 +319,17 @@
         var actions = '';
         // tokens.js keeps the signed-in person's token balance (in cents) here
         var tokenBtn = function (kind, amt) {
-          var cents = Math.round(Number(amt || 0) * 100);
+          var cents = Math.round(Number(amt || 0) * 100); cents += feeCents(cents);
           return (typeof window.plusTokenCents === 'number' && window.plusTokenCents >= cents && cents > 0 &&
                   String(o.currency || 'USD').toUpperCase() === 'USD')
             ? '<button class="plus-order-tokens" onclick="plusPayWithTokens(\'' + esc(o.id) + '\',\'' + kind + '\')">◆ PAY ' + (cents / 10).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' TOKENS</button>' : '';
         };
         if (mine && o.status === 'pending_deposit') {
-          actions = '<button class="plus-order-pay" onclick="plusOpenPay(\'' + esc(o.id) + '\',\'deposit\')">PAY DEPOSIT ' + money(o.deposit_amount, o.currency) + ' →</button>' +
+          actions = '<button class="plus-order-pay" onclick="plusOpenPay(\'' + esc(o.id) + '\',\'deposit\')">PAY DEPOSIT ' + money(o.deposit_amount, o.currency) + ' + FEE →</button>' +
                     tokenBtn('deposit', o.deposit_amount) +
                     '<button class="plus-order-cancel" onclick="plusCancelOrder(\'' + esc(o.id) + '\')">CANCEL</button>';
         } else if (mine && o.status === 'deposit_paid') {
-          actions = '<button class="plus-order-pay" onclick="plusOpenPay(\'' + esc(o.id) + '\',\'balance\')">PAY BALANCE ' + money(o.balance_amount, o.currency) + ' →</button>' +
+          actions = '<button class="plus-order-pay" onclick="plusOpenPay(\'' + esc(o.id) + '\',\'balance\')">PAY BALANCE ' + money(o.balance_amount, o.currency) + ' + FEE →</button>' +
                     tokenBtn('balance', o.balance_amount);
         }
         return '<div class="plus-order">' +
@@ -322,10 +372,26 @@
         '<div class="plus-order-name">' + esc(x.project_name || x.garment || 'Custom production') + '</div>' +
         '<div class="plus-order-meta">' + esc([(x.garment || 'Custom') + (x.total_qty ? ' × ' + x.total_qty : ''), x.quote_turnaround].filter(Boolean).join(' · ')) + '</div>' +
         '<div class="plus-order-money"><div><span>QUOTE</span><b>' + money(total, 'USD') + '</b></div>' +
-        '<div><span>DEPOSIT (50%)</span><b>' + money(total / 2, 'USD') + '</b></div></div>' +
-        (window.plusOpenStudioPO ? '<div class="plus-order-actions"><button class="plus-order-po" onclick="plusOpenStudioPO(\'' + esc(x.id) + '\')">PURCHASE ORDER ↓</button></div>' : '') +
+        '<div><span>PAID</span><b>' + money(x.amount_paid || 0, 'USD') + '</b></div>' +
+        '<div><span>DEPOSIT (50%)</span><b>' + (x.deposit_paid_at ? 'PAID' : money(total / 2, 'USD')) + '</b></div>' +
+        '<div><span>BALANCE</span><b>' + (x.balance_paid_at ? 'PAID' : money(total - (x.deposit_paid_at ? Number(x.deposit_amount || 0) : total / 2), 'USD')) + '</b></div></div>' +
+        '<div class="plus-order-actions">' + studioPay(x) +
+        (window.plusOpenStudioPO ? '<button class="plus-order-po" onclick="plusOpenStudioPO(\'' + esc(x.id) + '\')">PURCHASE ORDER ↓</button>' : '') + '</div>' +
         '</div>';
     }).join('');
+  }
+
+  function studioPay(x) {
+    var out = '';
+    ['deposit', 'balance'].forEach(function (kind) {
+      var base = requestDue(x, kind); if (!base) return;
+      var all = base + feeCents(base);
+      out += '<button class="plus-order-pay" onclick="plusOpenPay(\'' + esc(x.id) + '\',\'' + kind + '\',\'request\')">' +
+        (kind === 'deposit' ? 'APPROVE &amp; PAY DEPOSIT ' : 'PAY BALANCE ') + money(base / 100, 'USD') + ' + FEE →</button>';
+      if (typeof window.plusTokenCents === 'number' && window.plusTokenCents >= all && String(x.currency || 'USD').toUpperCase() === 'USD')
+        out += '<button class="plus-order-tokens" onclick="plusPayRequestWithTokens(\'' + esc(x.id) + '\',\'' + kind + '\')">◆ PAY ' + (all / 10).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' TOKENS</button>';
+    });
+    return out;
   }
 
   window.plusCancelOrder = async function (id) {
