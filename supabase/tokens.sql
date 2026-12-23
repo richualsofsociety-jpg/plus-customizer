@@ -42,7 +42,7 @@ create table if not exists public.token_gifts (
   sender_name     text check (char_length(sender_name) <= 100),
   recipient_name  text check (char_length(recipient_name) <= 100),
   recipient_email text not null check (recipient_email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$' and char_length(recipient_email) <= 320),
-  cents           integer not null check (cents between 100 and 200000),
+  cents           integer not null check (cents between 10 and 300000),
   message         text check (char_length(message) <= 500),
   design          jsonb check (design is null or pg_column_size(design) < 4000),
   theme           text not null default 'cement' check (theme in ('cement','black','paper','blueprint')),
@@ -60,7 +60,8 @@ create index if not exists token_gifts_recipient_idx on public.token_gifts (lowe
 create table if not exists public.token_orders (
   id                    uuid primary key default gen_random_uuid(),
   buyer_id              uuid not null references auth.users(id) on delete cascade,
-  cents                 integer not null check (cents between 500 and 200000),
+  cents                 integer not null check (cents between 500 and 200000),   -- what the card paid
+  bonus_cents           integer not null default 0 check (bonus_cents between 0 and 60000),  -- extra credit on big packs
   gift_id               uuid references public.token_gifts(id) on delete set null,
   status                text not null default 'pending' check (status in ('pending','paid','failed')),
   stripe_payment_intent text,
@@ -68,6 +69,14 @@ create table if not exists public.token_orders (
   created_at            timestamptz not null default now()
 );
 create index if not exists token_orders_buyer_idx on public.token_orders (buyer_id, created_at desc);
+-- 1 token = 10 cents. Values are stored in cents; tokens = cents / 10.
+-- Re-running on a database made by an older copy of this file:
+alter table public.token_orders add column if not exists bonus_cents integer not null default 0;
+do $$ begin
+  alter table public.token_orders add constraint token_orders_bonus_chk check (bonus_cents between 0 and 60000);
+exception when duplicate_object then null; end $$;
+alter table public.token_gifts drop constraint if exists token_gifts_cents_check;
+alter table public.token_gifts add constraint token_gifts_cents_check check (cents between 10 and 300000);
 
 -- ── who can see what (nobody writes these tables directly) ──────────
 alter table public.token_ledger enable row level security;
@@ -120,13 +129,13 @@ returns json language plpgsql security definer set search_path = public as $$
 declare uid uuid := auth.uid(); g public.token_gifts;
 begin
   if uid is null then raise exception 'Please sign in to send tokens.'; end if;
-  if p_tokens is null or p_tokens < 1 or p_tokens > 2000 then raise exception 'Send between 1 and 2,000 tokens.'; end if;
+  if p_tokens is null or p_tokens < 10 or p_tokens > 30000 then raise exception 'Send between 10 and 30,000 tokens.'; end if;
   if coalesce(trim(p_email), '') !~* '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Enter a valid email for who it''s for.'; end if;
   if lower(trim(p_email)) = public.plus_me() then raise exception 'That''s your own email: pick someone else to gift.'; end if;
   perform public.plus_token_lock(uid);
-  if public.plus_token_cents(uid) < p_tokens * 100 then raise exception 'Not enough tokens. Top up or pay by card.'; end if;
+  if public.plus_token_cents(uid) < p_tokens * 10 then raise exception 'Not enough tokens. Top up or pay by card.'; end if;
   insert into public.token_gifts (sender_id, sender_name, recipient_name, recipient_email, cents, message, design, theme, funded_by, status, sent_at)
-  values (uid, left(nullif(trim(p_sender_name), ''), 100), left(nullif(trim(p_name), ''), 100), lower(trim(p_email)), p_tokens * 100,
+  values (uid, left(nullif(trim(p_sender_name), ''), 100), left(nullif(trim(p_name), ''), 100), lower(trim(p_email)), p_tokens * 10,
           left(nullif(trim(p_message), ''), 500), p_design, coalesce(nullif(p_theme, ''), 'cement'), 'balance', 'sent', now())
   returning * into g;
   insert into public.token_ledger (user_id, cents, kind, ref, note)
@@ -137,7 +146,7 @@ end $$;
 -- What a gift link shows before it's claimed (works signed out, by code only)
 create or replace function public.plus_gift_preview(p_code text)
 returns json language sql stable security definer set search_path = public as $$
-  select json_build_object('tokens', round(cents / 100.0, 2), 'sender_name', coalesce(sender_name, 'Someone at P.L.U.S.'),
+  select json_build_object('tokens', round(cents / 10.0, 1), 'sender_name', coalesce(sender_name, 'Someone at P.L.U.S.'),
                            'recipient_name', recipient_name, 'message', message, 'design', design, 'theme', theme,
                            'status', status)
   from public.token_gifts
@@ -162,7 +171,7 @@ begin
   update public.token_gifts set status = 'claimed', claimed_by = uid, claimed_at = now() where id = g.id;
   insert into public.token_ledger (user_id, cents, kind, ref, note)
   values (uid, g.cents, 'gift_received', g.id, 'Gift from ' || coalesce(g.sender_name, 'P.L.U.S.'));
-  return json_build_object('tokens', round(g.cents / 100.0, 2), 'balance', round(public.plus_token_cents(uid) / 100.0, 2));
+  return json_build_object('tokens', round(g.cents / 10.0, 1), 'balance', round(public.plus_token_cents(uid) / 10.0, 1));
 end $$;
 
 -- Take back a gift nobody has claimed yet (tokens return to the sender)
@@ -177,7 +186,7 @@ begin
   update public.token_gifts set status = 'cancelled' where id = g.id;
   insert into public.token_ledger (user_id, cents, kind, ref, note)
   values (uid, g.cents, 'gift_returned', g.id, 'Cancelled gift to ' || coalesce(g.recipient_name, g.recipient_email));
-  return json_build_object('balance', round(public.plus_token_cents(uid) / 100.0, 2));
+  return json_build_object('balance', round(public.plus_token_cents(uid) / 10.0, 1));
 end $$;
 
 -- Pay an order's deposit or balance with tokens
@@ -208,23 +217,23 @@ begin
     if c.job_id is not null then update public.jobs set status = 'complete', updated_at = now_ts where id = c.job_id; end if;
   end if;
   perform set_config('plus.trusted', 'off', true);
-  return json_build_object('paid', round(owed / 100.0, 2), 'balance', round(public.plus_token_cents(uid) / 100.0, 2));
+  return json_build_object('paid', round(owed / 10.0, 1), 'balance', round(public.plus_token_cents(uid) / 10.0, 1));
 end $$;
 
 -- Admin: give tokens (promos, make-goods), or take them back with a negative amount
 create or replace function public.plus_grant_tokens(p_email text, p_tokens numeric, p_note text)
 returns json language plpgsql security definer set search_path = public as $$
-declare target uuid; c integer := round(p_tokens * 100);
+declare target uuid; c integer := round(p_tokens * 10);
 begin
   if not public.plus_is_admin() then raise exception 'Admins only.'; end if;
-  if c = 0 or abs(c) > 1000000 then raise exception 'Enter an amount between -10,000 and 10,000.'; end if;
+  if c = 0 or abs(c) > 1000000 then raise exception 'Enter an amount between -100,000 and 100,000 tokens.'; end if;
   select id into target from auth.users where lower(email) = lower(trim(p_email));
   if target is null then raise exception 'No account with that email yet: they need to sign up first.'; end if;
   perform public.plus_token_lock(target);
   if c < 0 and public.plus_token_cents(target) + c < 0 then raise exception 'That would take their balance below zero.'; end if;
   insert into public.token_ledger (user_id, cents, kind, note)
   values (target, c, case when c > 0 then 'grant' else 'adjustment' end, left(coalesce(nullif(trim(p_note), ''), 'From the P.L.U.S. team'), 300));
-  return json_build_object('balance', round(public.plus_token_cents(target) / 100.0, 2));
+  return json_build_object('balance', round(public.plus_token_cents(target) / 10.0, 1));
 end $$;
 
 -- Stripe webhook only: a card purchase went through
@@ -241,7 +250,8 @@ begin
     update public.token_gifts set status = 'sent', sent_at = now() where id = o.gift_id and status = 'pending_payment';
   else
     insert into public.token_ledger (user_id, cents, kind, ref, note)
-    values (o.buyer_id, o.cents, 'purchase', o.id, 'Bought by card')
+    values (o.buyer_id, o.cents + o.bonus_cents, 'purchase', o.id,
+            'Bought by card' || case when o.bonus_cents > 0 then ' (incl. ' || (o.bonus_cents / 10) || ' bonus tokens)' else '' end)
     on conflict do nothing;
   end if;
   return 'ok';

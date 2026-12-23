@@ -117,3 +117,10 @@
 .ta-grant #ta-note{grid-column:1 / -1;}
 .ta-grant .rq-next{padding:12px 18px;}
 .ta-grant .rq-hint{align-self:center;margin:0;}
+
+/* 10c tokens: pack bonus badge + "what you get" line */
+.tk-pack{position:relative;}
+.tk-bonus{position:absolute;top:-9px;right:6px;font-style:normal;font-family:var(--fm);font-size:8.5px;letter-spacing:.12em;padding:3px 6px;background:var(--white,#111);color:var(--bg,#F4F2EE);}
+.tk-get{font-size:13px;color:var(--white,#111);margin:.7rem 0 0;line-height:1.5;}
+.tk-get span{color:var(--muted);}
+.tk-packs{padding-top:9px;}

@@ -149,7 +149,11 @@ qty, lead time, status) that works out cost, margin and a suggested quote, plus
 Without step 2, requests still appear in **ADMIN → REQUESTS** (with a count of new ones).
 
 ### 10. P.L.U.S. Tokens (credit + gifts)
-**1 token = $1** of P.L.U.S. credit. From **Tokens** in the top bar people can:
+**1 token = 10¢** of P.L.U.S. credit ($1 = 10 tokens). Packs are $10 / $25 / $50 / $100 / $250 or a custom
+$5–$2,000, and card purchases of $50+ get **bonus tokens**: +5% at $50, +10% at $100, +15% at $250 and up
+(so $100 buys ◆ 1,100). The database stores value in cents (`tokens = cents / 10`); the bonus is saved on each
+purchase (`token_orders.bonus_cents`) and Admin → Tokens shows how many bonus tokens you've given.
+From **Tokens** in the top bar people can:
 - **Top up** their own balance by card (Stripe).
 - **Send a gift** to anyone's email: pick an amount, write a note, choose a card style, attach their
   Design Studio design, and pay by card or from their own balance. They get a claim link to share.

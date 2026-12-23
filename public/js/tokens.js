@@ -1,5 +1,6 @@
 /*
-  P.L.U.S. Tokens — 1 token = $1 of credit on P.L.U.S.
+  P.L.U.S. Tokens — 1 token = 10¢ of credit on P.L.U.S. ($1 = 10 tokens).
+  Bigger packs get bonus tokens: +5% at $50, +10% at $100, +15% at $250 and up.
 
   • Buy tokens by card (Stripe Payment Element, same as order payments).
   • Send a gift: a note, a card style and an optional Design Studio design,
@@ -24,7 +25,14 @@
   var user = function () { try { return currentUser || null; } catch (e) { return null; } };
   var PRODUCTS = typeof products !== 'undefined' ? products : [];
   var COLORS = typeof colors !== 'undefined' ? colors : [];
-  var PACKS = [25, 50, 100, 250, 500];
+  // Packs are dollar amounts. 1 token = 10 cents.
+  var PACKS = [10, 25, 50, 100, 250];
+  var PER_DOLLAR = 10, TOKEN_CENTS = 10;
+  function bonusPct(d) { return d >= 250 ? 15 : d >= 100 ? 10 : d >= 50 ? 5 : 0; }
+  function bonusTokens(d) { return Math.round(d * PER_DOLLAR * bonusPct(d) / 100); }
+  // tokens you get for d dollars (by card: with the bonus)
+  function tokensFor(d, card) { return d * PER_DOLLAR + (card ? bonusTokens(d) : 0); }
+  var worth = function (t) { return Number(t || 0) / PER_DOLLAR; };   // tokens → dollars
   var THEMES = [['cement', 'Cement'], ['black', 'Black'], ['paper', 'Paper'], ['blueprint', 'Blueprint']];
 
   function esc(v) {
@@ -54,17 +62,17 @@
     paintBalance();
     return window.plusTokenCents;
   }
-  function tokens() { return window.plusTokenCents == null ? null : window.plusTokenCents / 100; }
+  function tokens() { return window.plusTokenCents == null ? null : window.plusTokenCents / TOKEN_CENTS; }
   function paintBalance() {
     var t = tokens();
     var chip = document.getElementById('nav-tokens');
     if (chip) { chip.textContent = t == null ? 'Tokens' : '◆ ' + fmt(t); chip.title = t == null ? 'P.L.U.S. Tokens' : 'Your token balance'; }
     document.querySelectorAll('.credit-balance-display').forEach(function (el) { el.textContent = (t == null ? 0 : fmt(t)) + ' tokens'; });
-    document.querySelectorAll('.credit-dollar-display').forEach(function (el) { el.textContent = money(t || 0); });
+    document.querySelectorAll('.credit-dollar-display').forEach(function (el) { el.textContent = money(worth(t)); });
     var bal = document.getElementById('tk-bal');
     if (bal) bal.innerHTML = t == null
       ? '<span>Sign in to see your balance and history.</span><button class="tk-link" onclick="plusTokensSignIn()">Sign in →</button>'
-      : '<span>YOUR BALANCE</span><b>◆ ' + fmt(t) + '</b><i>= ' + money(t) + ' to spend on P.L.U.S.</i><button class="tk-link" onclick="document.getElementById(\'tk-history\').scrollIntoView({behavior:\'smooth\'})">History ↓</button>';
+      : '<span>YOUR BALANCE</span><b>◆ ' + fmt(t) + '</b><i>= ' + money(worth(t)) + ' to spend on P.L.U.S.</i><button class="tk-link" onclick="document.getElementById(\'tk-history\').scrollIntoView({behavior:\'smooth\'})">History ↓</button>';
     if (typeof window.plusRenderOrders === 'function' && document.querySelector('[data-orders]')) window.plusRenderOrders();
   }
   window.plusTokensSignIn = function () { signedIn(function () { refreshBalance().then(function () { render(); loadHistory(); }); }); };
@@ -99,7 +107,7 @@
         '<div class="tk-head">' +
           '<div class="rq-kicker">// P.L.U.S. TOKENS</div>' +
           '<h1 class="rq-title">Send a design. Send a <em>gift.</em></h1>' +
-          '<p class="rq-sub">1 token = $1 on P.L.U.S. Top up your own balance, or send tokens to anyone with a note and your design, so they can get something made.</p>' +
+          '<p class="rq-sub">$1 = 10 tokens, with bonus tokens on bigger packs. Top up your own balance, or send tokens to anyone with a note and your design, so they can get something made.</p>' +
           '<div class="tk-bal" id="tk-bal"></div>' +
         '</div>' +
         '<div class="tk-tabs" role="tablist">' +
@@ -107,7 +115,7 @@
         '</div>' +
         '<div class="tk-layout"><div class="tk-form" id="tk-form"></div><div class="tk-side" id="tk-side"></div></div>' +
         '<div class="tk-how">' +
-          '<div><i>01</i><b>Buy</b><span>1 token = $1. Card, Apple Pay or Google Pay through Stripe.</span></div>' +
+          '<div><i>01</i><b>Buy</b><span>$1 = 10 tokens, plus up to 15% bonus. Card, Apple Pay or Google Pay through Stripe.</span></div>' +
           '<div><i>02</i><b>Send</b><span>With a note, a card style and your Design Studio design.</span></div>' +
           '<div><i>03</i><b>Spend</b><span>On order deposits and balances. Tokens never expire.</span></div>' +
         '</div>' +
@@ -131,7 +139,7 @@
       '<div class="tk-gc-top"><span>[P.L.U.S.] TOKENS</span><span>' + (o.gift === false ? 'BALANCE' : 'GIFT') + '</span></div>' +
       '<div class="tk-gc-body"><div class="tk-gc-main">' +
         '<div class="tk-gc-amt">◆ ' + fmt(o.tokens) + '</div>' +
-        (o.gift === false ? '<div class="tk-gc-for">FOR YOU · ' + money(o.tokens) + ' CREDIT</div>'
+        (o.gift === false ? '<div class="tk-gc-for">FOR YOU · ' + money(worth(o.tokens)) + ' CREDIT</div>'
           : '<div class="tk-gc-for">FOR ' + esc((o.to || 'SOMEONE').toUpperCase()) + '</div>') +
         (o.message ? '<div class="tk-gc-msg">' + esc(o.message) + '</div>' : '') +
         (d && d.product ? '<div class="tk-gc-design">DESIGN · ' + esc([d.product, d.color, d.text ? '"' + d.text + '"' : ''].filter(Boolean).join(' · ').toUpperCase()) + '</div>' : '') +
@@ -148,15 +156,20 @@
     var f = document.getElementById('tk-form'), side = document.getElementById('tk-side');
     if (T.sent) { f.innerHTML = sentHTML(); side.innerHTML = card(T.sent.card); return; }
     if (T.tab === 'redeem') { f.innerHTML = redeemHTML(); side.innerHTML = T.preview ? card(T.preview) : '<div class="tk-empty-card">Enter a gift code to see the card.</div>'; return; }
-    var gift = T.tab === 'gift', n = amount(), t = tokens(), d = T.attach ? studio() : null;
-    var canBalance = gift && t != null && t >= n && n >= 1;
+    var gift = T.tab === 'gift', dol = amount(), t = tokens(), d = T.attach ? studio() : null;
+    var canBalance = gift && t != null && t >= tokensFor(dol, false) && dol >= 1;
+    if (!canBalance && T.pay === 'balance') T.pay = 'card';
+    var byCard = !(gift && T.pay === 'balance'), n = tokensFor(dol, byCard);
     if (!canBalance && T.pay === 'balance') T.pay = 'card';
     f.innerHTML =
-      '<label class="rq-label">How many tokens <span>1 token = $1</span></label>' +
+      '<label class="rq-label">How many tokens <span>$1 = 10 tokens' + (byCard ? ' · bonus on $50+' : '') + '</span></label>' +
       '<div class="tk-packs">' + PACKS.map(function (p) {
-        return '<button type="button" class="tk-pack' + (T.custom === '' && T.pack === p ? ' on' : '') + '" data-pack="' + p + '"><b>◆ ' + p + '</b><span>' + money(p) + '</span></button>';
+        var b = byCard ? bonusPct(p) : 0;
+        return '<button type="button" class="tk-pack' + (T.custom === '' && T.pack === p ? ' on' : '') + '" data-pack="' + p + '">' +
+          (b ? '<i class="tk-bonus">+' + b + '% BONUS</i>' : '') + '<b>◆ ' + fmt(tokensFor(p, byCard)) + '</b><span>' + money(p) + '</span></button>';
       }).join('') +
-      '<label class="tk-pack tk-custom' + (T.custom !== '' ? ' on' : '') + '"><b>Custom</b><input class="rq-input" data-t="custom" inputmode="numeric" placeholder="e.g. 75" value="' + esc(T.custom) + '"></label></div>' +
+      '<label class="tk-pack tk-custom' + (T.custom !== '' ? ' on' : '') + '"><b>Custom $</b><input class="rq-input" data-t="custom" inputmode="numeric" placeholder="e.g. 75" value="' + esc(T.custom) + '" aria-label="Custom amount in dollars"></label></div>' +
+      '<p class="tk-get" id="tk-get">' + getLine(dol, byCard) + '</p>' +
       (gift ?
         '<div class="rq-row"><div><label class="rq-label">To</label><input class="rq-input" data-t="name" placeholder="Their name" value="' + esc(T.name) + '" maxlength="100"></div>' +
         '<div><label class="rq-label">Their email</label><input class="rq-input" type="email" data-t="email" placeholder="them@example.com" value="' + esc(T.email) + '"></div></div>' +
@@ -174,18 +187,31 @@
         : '<p class="rq-p" style="margin-top:1rem">Tokens go straight to your balance once the payment clears. Spend them on order deposits and balances, or gift them later.</p>') +
       '<div class="rq-err" id="tk-err" role="alert"></div>' +
       '<button type="button" class="rq-next tk-go" id="tk-go" onclick="plusTokensGo()">' + goLabel() + '</button>' +
-      '<p class="rq-fine">Tokens are P.L.U.S. credit and never expire. They can\'t be exchanged for cash except where the law requires.</p>';
+      '<p class="rq-fine">1 token = 10¢. Tokens are P.L.U.S. credit and never expire. They can\'t be exchanged for cash except where the law requires.</p>';
     side.innerHTML = card({ gift: gift, tokens: n, to: T.name, from: senderName(), message: gift ? T.message : '', design: d, theme: gift ? T.theme : 'black' });
   }
+  function byCardNow() { return !(T.tab === 'gift' && T.pay === 'balance'); }
+  function getLine(dol, card) {
+    if (!dol) return '';
+    var b = card ? bonusTokens(dol) : 0;
+    return card ? money(dol) + ' gets you <b>◆ ' + fmt(tokensFor(dol, true)) + '</b>' + (b ? ' (' + fmt(dol * PER_DOLLAR) + ' + <b>' + fmt(b) + ' bonus</b>)' : '') + '.' +
+        (bonusPct(dol) < 15 ? ' <span>' + nextBonus(dol) + '</span>' : '')
+      : 'Sends <b>◆ ' + fmt(dol * PER_DOLLAR) + '</b> from your balance.';
+  }
+  function nextBonus(d) {
+    var step = d < 50 ? [50, 5] : d < 100 ? [100, 10] : [250, 15];
+    return 'Spend ' + money(step[0]) + ' for +' + step[1] + '% bonus.';
+  }
   function goLabel() {
-    var n = amount();
-    if (T.tab === 'self') return 'Buy ◆ ' + fmt(n) + ' · ' + money(n) + ' →';
-    return T.pay === 'balance' ? 'Send ◆ ' + fmt(n) + ' from my balance →' : 'Pay ' + money(n) + ' & send gift →';
+    var dol = amount(), n = tokensFor(dol, byCardNow());
+    if (T.tab === 'self') return 'Buy ◆ ' + fmt(n) + ' · ' + money(dol) + ' →';
+    return T.pay === 'balance' ? 'Send ◆ ' + fmt(n) + ' from my balance →' : 'Pay ' + money(dol) + ' & send ◆ ' + fmt(n) + ' →';
   }
   function sideOnly() {
     if (T.tab === 'redeem' || T.sent) return;
     var gift = T.tab === 'gift';
-    document.getElementById('tk-side').innerHTML = card({ gift: gift, tokens: amount(), to: T.name, from: senderName(), message: gift ? T.message : '', design: T.attach ? studio() : null, theme: gift ? T.theme : 'black' });
+    var gl = document.getElementById('tk-get'); if (gl) gl.innerHTML = getLine(amount(), byCardNow());
+    document.getElementById('tk-side').innerHTML = card({ gift: gift, tokens: tokensFor(amount(), byCardNow()), to: T.name, from: senderName(), message: gift ? T.message : '', design: T.attach ? studio() : null, theme: gift ? T.theme : 'black' });
     var go = document.getElementById('tk-go'); if (go) go.textContent = goLabel();
   }
 
@@ -260,8 +286,9 @@
   window.plusTokensShare = function (b) { navigator.share({ title: 'You got P.L.U.S. Tokens', text: 'I sent you P.L.U.S. Tokens. Claim them here:', url: b.dataset.link }).catch(function () {}); };
 
   window.plusTokensGo = function () {
-    var n = amount(), gift = T.tab === 'gift';
-    if (!(n >= (gift && T.pay === 'balance' ? 1 : 5)) || n > 2000) { setErr(gift && T.pay === 'balance' ? 'Send between 1 and 2,000 tokens.' : 'Buy between 5 and 2,000 tokens.'); return; }
+    var dol = amount(), gift = T.tab === 'gift', fromBal = gift && T.pay === 'balance';
+    if (!(dol >= (fromBal ? 1 : 5)) || dol > (fromBal ? 3000 : 2000)) { setErr(fromBal ? 'Send between ◆ 10 and ◆ 30,000.' : 'Buy between $5 and $2,000 of tokens.'); return; }
+    var n = tokensFor(dol, !fromBal);
     if (gift) {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(T.email.trim())) { setErr('Add their email so they can claim it.'); return; }
       var u = user();
@@ -275,8 +302,8 @@
         design: T.attach ? studio() : null, sender_name: senderName()
       } : null;
       var cardData = { gift: gift, tokens: n, to: T.name.trim(), from: senderName(), message: gift ? T.message.trim() : '', design: giftData && giftData.design, theme: gift ? T.theme : 'black' };
-      if (gift && T.pay === 'balance') return sendFromBalance(n, giftData, cardData);
-      payByCard(n, giftData, cardData);
+      if (fromBal) return sendFromBalance(n, giftData, cardData);
+      payByCard(dol, n, giftData, cardData);
     });
   };
 
@@ -311,22 +338,23 @@
   function payErr(m) { var e = document.getElementById('tk-pay-err'); e.textContent = m || ''; e.style.display = m ? 'block' : 'none'; }
   window.plusTokensClosePay = function () { var m = document.getElementById('tk-pay'); if (m) m.style.display = 'none'; document.body.style.overflow = ''; pay = null; };
 
-  async function payByCard(n, g, cardData) {
+  async function payByCard(dol, n, g, cardData) {
     var st = window.plusStripe && window.plusStripe();
     if (!st) { setErr('Card payments are not switched on yet.'); return; }
     var m = payModal();
     document.getElementById('tk-pay-title').textContent = g ? 'Send a token gift' : 'Buy tokens';
     document.getElementById('tk-pay-sum').innerHTML =
       '<div class="plus-pay-row"><span>Tokens</span><b>◆ ' + fmt(n) + '</b></div>' +
+      (bonusTokens(dol) ? '<div class="plus-pay-row"><span>Includes bonus</span><b>+' + bonusPct(dol) + '% · ◆ ' + fmt(bonusTokens(dol)) + '</b></div>' : '') +
       (g ? '<div class="plus-pay-row"><span>Gift for</span><b>' + esc(g.name || g.email) + '</b></div>' : '') +
-      '<div class="plus-pay-row due"><span>Total</span><b>' + money(n) + '</b></div>';
+      '<div class="plus-pay-row due"><span>Total</span><b>' + money(dol) + '</b></div>';
     document.getElementById('tk-pay-element').innerHTML = '<div class="plus-pay-loading">Loading secure payment form…</div>';
     payErr('');
-    var btn = document.getElementById('tk-pay-btn'); btn.disabled = true; btn.textContent = 'Pay ' + money(n);
+    var btn = document.getElementById('tk-pay-btn'); btn.disabled = true; btn.textContent = 'Pay ' + money(dol);
     m.style.display = 'flex'; document.body.style.overflow = 'hidden';
 
     var res;
-    try { res = await sb().functions.invoke('create-payment', { body: { kind: 'tokens', tokens: n, gift: g } }); }
+    try { res = await sb().functions.invoke('create-payment', { body: { kind: 'tokens', dollars: dol, gift: g } }); }
     catch (e) { res = { error: e }; }
     if (!res || !res.data || !res.data.clientSecret) {
       document.getElementById('tk-pay-element').innerHTML = '';
@@ -421,11 +449,11 @@
       '<div class="tk-hcol"><div class="ra-label">Activity</div>' + (led.length ? led.map(function (l) {
         var label = l.kind === 'order_payment' ? 'Order ' + String(l.ref || '').slice(0, 8).toUpperCase() + (l.note ? ' · ' + l.note : '') : (l.note || '');
         return '<div class="tk-row"><span><b>' + esc(KIND[l.kind] || l.kind) + '</b><i>' + (label ? esc(label) + ' · ' : '') + esc(new Date(l.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) + '</i></span>' +
-          '<em class="' + (l.cents > 0 ? 'plus' : 'minus') + '">' + (l.cents > 0 ? '+' : '−') + fmt(Math.abs(l.cents) / 100) + '</em></div>';
+          '<em class="' + (l.cents > 0 ? 'plus' : 'minus') + '">' + (l.cents > 0 ? '+' : '−') + fmt(Math.abs(l.cents) / TOKEN_CENTS) + '</em></div>';
       }).join('') : '<div class="ra-empty small">No activity yet.</div>') + '</div>' +
       '<div class="tk-hcol"><div class="ra-label">Gifts you\'ve sent</div>' + (gifts.length ? gifts.map(function (g) {
         var st = { sent: 'WAITING TO BE CLAIMED', claimed: 'CLAIMED', cancelled: 'CANCELLED' }[g.status] || g.status;
-        return '<div class="tk-row"><span><b>◆ ' + fmt(g.cents / 100) + ' → ' + esc(g.recipient_name || g.recipient_email) + '</b><i>' + esc(st) + ' · ' + esc(new Date(g.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + '</i></span>' +
+        return '<div class="tk-row"><span><b>◆ ' + fmt(g.cents / TOKEN_CENTS) + ' → ' + esc(g.recipient_name || g.recipient_email) + '</b><i>' + esc(st) + ' · ' + esc(new Date(g.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + '</i></span>' +
           (g.status === 'sent' ? '<span class="tk-row-btns"><button class="ra-btn" data-link="' + esc(link(g.code)) + '" onclick="plusTokensCopy(this)">Copy link</button><button class="ra-btn" onclick="plusTokensCancel(\'' + esc(g.id) + '\')">Cancel</button></span>' : '') + '</div>';
       }).join('') : '<div class="ra-empty small">No gifts sent yet.</div>') + '</div>';
   }
@@ -442,7 +470,7 @@
       var c = await sb().from('contracts').select('*').eq('id', contractId).maybeSingle();
       var o = c.data; if (!o) { toast('Order not found.'); return; }
       var amt = kind === 'deposit' ? o.deposit_amount : o.balance_amount;
-      if (!confirm('Pay ' + (kind === 'deposit' ? 'the deposit' : 'the balance') + ' of ' + money(amt) + ' with ◆ ' + fmt(amt) + ' tokens?')) return;
+      if (!confirm('Pay ' + (kind === 'deposit' ? 'the deposit' : 'the balance') + ' of ' + money(amt) + ' with ◆ ' + fmt(Math.round(Number(amt) * PER_DOLLAR * 10) / 10) + ' tokens?')) return;
       var r = await sb().rpc('plus_pay_with_tokens', { p_contract: contractId, p_kind: kind });
       if (r.error) { toast(cleanErr(r.error)); return; }
       toast(kind === 'deposit' ? 'Deposit paid with tokens. Your order is in production.' : 'Paid in full with tokens. Thank you!');
@@ -488,7 +516,8 @@
     var res = await Promise.all([
       c.from('token_ledger').select('*').order('created_at', { ascending: false }).limit(1000),
       c.from('token_gifts').select('*').order('created_at', { ascending: false }).limit(200),
-      c.from('users').select('id,name,email')
+      c.from('users').select('id,name,email'),
+      c.from('token_orders').select('cents,bonus_cents').eq('status', 'paid').limit(5000)
     ]);
     if (res[0].error) {
       el.innerHTML = '<div class="ra-empty">Couldn\'t load tokens: ' + esc(res[0].error.message) +
@@ -497,32 +526,34 @@
     }
     var led = res[0].data || [], gifts = res[1].data || [], people = {};
     (res[2].data || []).forEach(function (u) { people[u.id] = u.name || u.email; });
-    var sum = function (f) { return led.filter(f).reduce(function (a, l) { return a + l.cents; }, 0) / 100; };
-    var sold = sum(function (l) { return l.kind === 'purchase'; }) + gifts.filter(function (g) { return g.funded_by === 'card' && g.status !== 'pending_payment'; }).reduce(function (a, g) { return a + g.cents; }, 0) / 100;
+    var sum = function (f) { return led.filter(f).reduce(function (a, l) { return a + l.cents; }, 0) / TOKEN_CENTS; };
+    var orders = (res[3] && res[3].data) || [];
+    var sold = orders.reduce(function (a, o) { return a + o.cents; }, 0) / 100;   // dollars actually paid by card
+    var bonus = orders.reduce(function (a, o) { return a + (o.bonus_cents || 0); }, 0) / TOKEN_CENTS;
     var outstanding = sum(function () { return true; });
     var waiting = gifts.filter(function (g) { return g.status === 'sent'; });
     var spent = -sum(function (l) { return l.kind === 'order_payment'; });
     el.innerHTML =
       '<div class="ta-stats">' +
-        '<div><span>Sold by card</span><b>' + money(sold) + '</b></div>' +
+        '<div><span>Sold by card</span><b>' + money(sold) + '</b><i>◆ ' + fmt(bonus) + ' given as pack bonus</i></div>' +
         '<div><span>In people\'s balances</span><b>◆ ' + fmt(outstanding) + '</b></div>' +
-        '<div><span>Gifts waiting to be claimed</span><b>◆ ' + fmt(waiting.reduce(function (a, g) { return a + g.cents; }, 0) / 100) + '</b><i>' + waiting.length + ' gifts</i></div>' +
+        '<div><span>Gifts waiting to be claimed</span><b>◆ ' + fmt(waiting.reduce(function (a, g) { return a + g.cents; }, 0) / TOKEN_CENTS) + '</b><i>' + waiting.length + ' gifts</i></div>' +
         '<div><span>Spent on orders</span><b>◆ ' + fmt(spent) + '</b></div>' +
       '</div>' +
       '<div class="ta-grid"><div>' +
         '<div class="ra-label">Give tokens</div>' +
         '<div class="ta-grant"><input class="rq-input" id="ta-email" type="email" placeholder="Their account email">' +
-        '<input class="rq-input" id="ta-amt" inputmode="decimal" placeholder="◆ 25 (use −25 to take back)">' +
+        '<input class="rq-input" id="ta-amt" inputmode="decimal" placeholder="◆ 250 tokens = $25 (use −250 to take back)">' +
         '<input class="rq-input" id="ta-note" placeholder="Note they\'ll see, e.g. Welcome gift" maxlength="300">' +
         '<button class="rq-next" onclick="plusTokensGrant()">Give tokens</button><span id="ta-out" class="rq-hint"></span></div>' +
         '<div class="ra-label">Recent gifts</div>' + (gifts.length ? gifts.slice(0, 40).map(function (g) {
-          return '<div class="tk-row"><span><b>◆ ' + fmt(g.cents / 100) + ' · ' + esc(g.sender_name || people[g.sender_id] || 'Someone') + ' → ' + esc(g.recipient_name || g.recipient_email) + '</b>' +
+          return '<div class="tk-row"><span><b>◆ ' + fmt(g.cents / TOKEN_CENTS) + ' · ' + esc(g.sender_name || people[g.sender_id] || 'Someone') + ' → ' + esc(g.recipient_name || g.recipient_email) + '</b>' +
             '<i>' + esc(g.status.replace('_', ' ').toUpperCase()) + ' · ' + esc(g.funded_by) + ' · ' + esc(new Date(g.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + '</i></span></div>';
         }).join('') : '<div class="ra-empty small">No gifts yet.</div>') +
       '</div><div>' +
         '<div class="ra-label">All activity</div>' + (led.length ? led.slice(0, 80).map(function (l) {
           return '<div class="tk-row"><span><b>' + esc(people[l.user_id] || String(l.user_id).slice(0, 8)) + ' · ' + esc(KIND[l.kind] || l.kind) + '</b><i>' + (l.note ? esc(l.note) + ' · ' : '') + esc(new Date(l.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</i></span>' +
-            '<em class="' + (l.cents > 0 ? 'plus' : 'minus') + '">' + (l.cents > 0 ? '+' : '−') + fmt(Math.abs(l.cents) / 100) + '</em></div>';
+            '<em class="' + (l.cents > 0 ? 'plus' : 'minus') + '">' + (l.cents > 0 ? '+' : '−') + fmt(Math.abs(l.cents) / TOKEN_CENTS) + '</em></div>';
         }).join('') : '<div class="ra-empty small">No activity yet.</div>') +
       '</div></div>';
   }

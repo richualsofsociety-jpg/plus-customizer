@@ -30,7 +30,8 @@ Deno.serve(async (req) => {
   if (g.status !== "sent" || (p.old_record && p.old_record.status === "sent")) return new Response("ignored");
 
   const t = THEMES[g.theme] ?? THEMES.cement;
-  const tokens = (Number(g.cents) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  const tokens = Math.round(Number(g.cents) / 10).toLocaleString("en-US");
+  const worth = (Number(g.cents) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const from = g.sender_name || "Someone";
   const site = env("SITE_URL").replace(/\/$/, "");
   const link = site ? `${site}/?gift=${encodeURIComponent(g.code)}` : "";
@@ -46,7 +47,7 @@ Deno.serve(async (req) => {
       ${g.message ? `<p style="font-size:16px;line-height:1.5;margin:18px 0 0;white-space:pre-wrap">${esc(g.message)}</p>` : ""}
       ${design}
     </div>
-    <p style="margin:20px 0 8px">${esc(from)} sent you <b>${esc(tokens)} P.L.U.S. Tokens</b> (worth $${esc(tokens)}) to spend on custom apparel: design it, get it made.</p>
+    <p style="margin:20px 0 8px">${esc(from)} sent you <b>${esc(tokens)} P.L.U.S. Tokens</b> (worth $${esc(worth)}) to spend on custom apparel: design it, get it made.</p>
     ${link ? `<p><a href="${esc(link)}" style="display:inline-block;background:#111;color:#F4F2EE;padding:14px 22px;text-decoration:none;font:12px monospace;letter-spacing:2px">CLAIM YOUR TOKENS →</a></p>` : ""}
     <p style="color:#7D7B77">Or enter this code on the Tokens page: <b style="font-family:monospace;color:#111">${esc(g.code)}</b></p>
   </div>`;

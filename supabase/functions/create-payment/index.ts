@@ -6,8 +6,8 @@
 // price from the producer's bid), so nobody can pay less than they owe.
 // Only the client who accepted the bid can pay for it.
 //
-// Tokens: { kind: "tokens", tokens: 5–2000, gift?: { email, name, message,
-// design, theme, sender_name } }. 1 token = $1. Tokens are only credited
+// Tokens: { kind: "tokens", dollars: 5–2000 (1 token = 10¢; +5% at $50, +10% at $100, +15% at $250), gift?: { email, name, message,
+// design, theme, sender_name } }. Tokens are only credited
 // (or the gift only sent) when Stripe confirms the payment (stripe-webhook).
 //
 // Secrets (Supabase → Edge Functions → Secrets):
@@ -47,9 +47,13 @@ Deno.serve(async (req) => {
   const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
 
   if (body.kind === "tokens") {
-    const tokens = Number(body.tokens);
-    if (!Number.isInteger(tokens) || tokens < 5 || tokens > 2000) return reply({ error: "Buy between 5 and 2,000 tokens." }, 400);
-    const cents = tokens * 100;
+    // 1 token = 10 cents. The buyer picks a dollar amount; big packs get bonus tokens.
+    const dollars = Number(body.dollars);
+    if (!Number.isInteger(dollars) || dollars < 5 || dollars > 2000) return reply({ error: "Buy between $5 and $2,000 of tokens." }, 400);
+    const cents = dollars * 100;
+    const bonusPct = dollars >= 250 ? 15 : dollars >= 100 ? 10 : dollars >= 50 ? 5 : 0;
+    const bonusCents = Math.round(cents * bonusPct / 100 / 10) * 10;   // whole tokens
+    const tokens = (cents + bonusCents) / 10;
     let giftId: string | null = null;
     if (body.gift) {
       const g = body.gift;
@@ -63,7 +67,7 @@ Deno.serve(async (req) => {
         sender_name: String(g.sender_name ?? "").trim().slice(0, 100) || null,
         recipient_name: String(g.name ?? "").trim().slice(0, 100) || null,
         recipient_email: email,
-        cents,
+        cents: cents + bonusCents,
         message: String(g.message ?? "").trim().slice(0, 500) || null,
         design,
         theme: ["cement", "black", "paper", "blueprint"].includes(g.theme) ? g.theme : "cement",
@@ -74,18 +78,18 @@ Deno.serve(async (req) => {
       giftId = gift.id;
     }
     const { data: order, error: oerr } = await db.from("token_orders")
-      .insert({ buyer_id: user.id, cents, gift_id: giftId }).select("id").single();
+      .insert({ buyer_id: user.id, cents, bonus_cents: bonusCents, gift_id: giftId }).select("id").single();
     if (oerr) return reply({ error: "Couldn't start the purchase: " + oerr.message }, 500);
     const pi = await stripe.paymentIntents.create({
       amount: cents,
       currency: "usd",
       automatic_payment_methods: { enabled: true },
       receipt_email: user.email ?? undefined,
-      description: giftId ? `P.L.U.S. Tokens gift — ${tokens} tokens` : `P.L.U.S. Tokens — ${tokens} tokens`,
+      description: `P.L.U.S. Tokens${giftId ? " gift" : ""} — ${tokens.toLocaleString("en-US")} tokens` + (bonusPct ? ` (incl. ${bonusPct}% bonus)` : ""),
       metadata: { kind: "tokens", token_order_id: order.id, gift_id: giftId ?? "", buyer_id: user.id },
     });
     await db.from("token_orders").update({ stripe_payment_intent: pi.id }).eq("id", order.id);
-    return reply({ clientSecret: pi.client_secret, amount: cents, currency: "usd", order_id: order.id, gift_id: giftId });
+    return reply({ clientSecret: pi.client_secret, amount: cents, currency: "usd", tokens, bonus_pct: bonusPct, order_id: order.id, gift_id: giftId });
   }
 
   const contractId = String(body.contract_id ?? "");

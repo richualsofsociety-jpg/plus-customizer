@@ -272,7 +272,7 @@
           var cents = Math.round(Number(amt || 0) * 100);
           return (typeof window.plusTokenCents === 'number' && window.plusTokenCents >= cents && cents > 0 &&
                   String(o.currency || 'USD').toUpperCase() === 'USD')
-            ? '<button class="plus-order-tokens" onclick="plusPayWithTokens(\'' + esc(o.id) + '\',\'' + kind + '\')">◆ PAY WITH TOKENS</button>' : '';
+            ? '<button class="plus-order-tokens" onclick="plusPayWithTokens(\'' + esc(o.id) + '\',\'' + kind + '\')">◆ PAY ' + (cents / 10).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' TOKENS</button>' : '';
         };
         if (mine && o.status === 'pending_deposit') {
           actions = '<button class="plus-order-pay" onclick="plusOpenPay(\'' + esc(o.id) + '\',\'deposit\')">PAY DEPOSIT ' + money(o.deposit_amount, o.currency) + ' →</button>' +
