@@ -4,7 +4,7 @@
   function init() {
     var sec = document.getElementById('what-we-make');
     if (!sec) return;
-    var cards = Array.prototype.slice.call(sec.querySelectorAll('.wk-card'));
+    var cards = Array.prototype.slice.call(sec.querySelectorAll('figure.wk-card'));
     var lb = document.getElementById('wk-lb');
     var lbImg = lb.querySelector('img'), lbCap = lb.querySelector('figcaption');
     var idx = 0, lastFocus = null;

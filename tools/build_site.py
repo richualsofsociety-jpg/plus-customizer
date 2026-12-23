@@ -133,11 +133,15 @@ rep('''<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns
 _work = (pathlib.Path(__file__).resolve().parent.parent / 'site' / 'work-section.html').read_text()
 rep('''  <!-- Two sides: design + production -->''', _work + '''  <!-- Two sides: design + production -->''')
 
-# Hero reel (hero-reel.js): a looping motion piece under the hero buttons
-rep('''    <div class="hx-stats">''', '''    <figure class="hx-reel-wrap" aria-label="P.L.U.S. in 12 seconds: design it, post it, get it made">
-      <div id="hx-reel" role="img" aria-label="A hoodie changes colorways and gets a PLUS LA print, the job is posted and a verified studio's bid is accepted, then 50 pieces come off the production line."></div>
-      <button type="button" id="hx-reel-btn" class="hx-reel-btn" aria-label="Pause video">❚❚</button>
-      <figcaption class="hx-reel-cap"><span>▸ DESIGN IT · POST IT · GET IT MADE</span><span>0:12 LOOP</span></figcaption>
+# Hero: a slideshow of real P.L.U.S. work (hero-photos.js); the drawn reel stays on /reel.html only
+rep('''    <div class="hx-stats">''', '''    <figure class="hx-reel-wrap hx-ph" id="hx-ph" aria-label="Real pieces made by P.L.U.S.">
+      <div class="hx-ph-stage">
+        <div class="hx-ph-slide on" data-cap="01 · APPAREL + HARDWARE"><img src="/img/work/g/tee-wasteland.jpg" alt="White graphic tee with a red circle print and metal clip hardware."><img src="/img/work/g/collar-hardware.jpg" alt="Square metal clips along a ribbed collar."><img src="/img/work/g/hem-clip.jpg" alt="Metal clip on a frayed denim hem."></div>
+        <div class="hx-ph-slide" data-cap="02 · STAGE + METALWORK"><img src="/img/work/g/stage-coat.jpg" loading="lazy" alt="Floor-length black stage coat with a cape collar."><img src="/img/work/g/clip-hardware.jpg" loading="lazy" alt="Brushed metal clip."><img src="/img/work/g/rings-hardware.jpg" loading="lazy" alt="Silver spike and ball hoop rings."></div>
+        <div class="hx-ph-slide" data-cap="03 · RUGS + FLAGS"><img src="/img/work/g/rug-heart-point.jpg" loading="lazy" alt="Red tufted heart rug with a zigzag split."><img src="/img/work/g/rug-heart-snaps.jpg" loading="lazy" alt="Metal snaps holding the rug halves together."><img class="hx-ph-flag" src="/img/work/g/flag-studded-back.jpg" loading="lazy" alt="Black flag studded with silver studs."></div>
+      </div>
+      <button type="button" class="hx-reel-btn" id="hx-ph-btn" aria-label="Pause slideshow">❚❚</button>
+      <figcaption class="hx-reel-cap"><span id="hx-ph-cap">01 · APPAREL + HARDWARE</span><span>MADE IN HOLLYWOOD · REAL PIECES</span></figcaption>
     </figure>
     <div class="hx-stats">''')
 
@@ -146,7 +150,7 @@ rep("showToast('Job posted! Producers can now bid. ✦');",
     "if(window.plusJobPosted){plusJobPosted(job, insertBody);}else{showToast('Job posted! Producers can now bid. ✦');}")
 rep("showToast('Bid submitted! The customer will be notified. ✦');",
     "if(window.plusBidSent){plusBidSent(bid);}else{showToast('Bid submitted! The customer will be notified. ✦');}")
-rep('</body>', '<script src="/js/mockups.js"></script>\n<script src="/js/site-fixes.js"></script>\n<script src="/js/payments.js"></script>\n<script src="/js/requests.js"></script>\n<script src="/js/tokens.js"></script>\n<script src="/js/trust.js"></script>\n<script src="/js/hero-reel.js"></script>\n<script src="/js/work.js"></script>\n<script src="/js/po.js"></script>\n</body>')
+rep('</body>', '<script src="/js/mockups.js"></script>\n<script src="/js/site-fixes.js"></script>\n<script src="/js/payments.js"></script>\n<script src="/js/requests.js"></script>\n<script src="/js/tokens.js"></script>\n<script src="/js/trust.js"></script>\n<script src="/js/hero-photos.js"></script>\n<script src="/js/work.js"></script>\n<script src="/js/po.js"></script>\n</body>')
 
 (root / 'public/index.html').write_text(s)
 print('wrote public/index.html', len(s), 'bytes')
