@@ -62,6 +62,7 @@
     paintBalance();
     return window.plusTokenCents;
   }
+  window.plusTokensRefresh = function () { return refreshBalance(); };
   function tokens() { return window.plusTokenCents == null ? null : window.plusTokenCents / TOKEN_CENTS; }
   function paintBalance() {
     var t = tokens();

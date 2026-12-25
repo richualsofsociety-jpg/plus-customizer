@@ -26,7 +26,7 @@ rep("<script>\n!function(f,b,e,v,n,t,s){if(f.fbq)return;",
     "<script>\nif(!(navigator.globalPrivacyControl||localStorage.getItem('plus_no_tracking')))\n!function(f,b,e,v,n,t,s){if(f.fbq)return;")
 rep("fbq('init', '620249220836024');\nfbq('track', 'PageView');",
     "if(window.fbq){fbq('init', '620249220836024');\nfbq('track', 'PageView');}")
-rep('</head>', '<link rel="stylesheet" href="/css/site-fixes.css">\n<link rel="stylesheet" href="/css/requests.css">\n<link rel="stylesheet" href="/css/tokens.css">\n<link rel="stylesheet" href="/css/trust.css">\n<link rel="stylesheet" href="/css/hero-reel.css">\n<link rel="stylesheet" href="/css/work.css">\n<link rel="stylesheet" href="/css/po.css">\n</head>')
+rep('</head>', '<link rel="stylesheet" href="/css/site-fixes.css">\n<link rel="stylesheet" href="/css/requests.css">\n<link rel="stylesheet" href="/css/tokens.css">\n<link rel="stylesheet" href="/css/trust.css">\n<link rel="stylesheet" href="/css/hero-reel.css">\n<link rel="stylesheet" href="/css/work.css">\n<link rel="stylesheet" href="/css/po.css">\n<link rel="stylesheet" href="/css/assets.css">\n</head>')
 
 # 2. Hidden duplicates of the profile-page sign-in/sign-up inputs. They came
 #    first in the page, so getElementById() returned these empty fields and the
@@ -150,7 +150,17 @@ rep("showToast('Job posted! Producers can now bid. ✦');",
     "if(window.plusJobPosted){plusJobPosted(job, insertBody);}else{showToast('Job posted! Producers can now bid. ✦');}")
 rep("showToast('Bid submitted! The customer will be notified. ✦');",
     "if(window.plusBidSent){plusBidSent(bid);}else{showToast('Bid submitted! The customer will be notified. ✦');}")
-rep('</body>', '<script src="/js/mockups.js"></script>\n<script src="/js/site-fixes.js"></script>\n<script src="/js/payments.js"></script>\n<script src="/js/requests.js"></script>\n<script src="/js/tokens.js"></script>\n<script src="/js/trust.js"></script>\n<script src="/js/hero-photos.js"></script>\n<script src="/js/work.js"></script>\n<script src="/js/po.js"></script>\n</body>')
+rep('</body>', '<script src="/js/mockups.js"></script>\n<script src="/js/site-fixes.js"></script>\n<script src="/js/payments.js"></script>\n<script src="/js/requests.js"></script>\n<script src="/js/tokens.js"></script>\n<script src="/js/trust.js"></script>\n<script src="/js/hero-photos.js"></script>\n<script src="/js/work.js"></script>\n<script src="/js/po.js"></script>\n<script src="/js/assets.js"></script>\n</body>')
+
+# Asset Store: the Marketplace page sells P.L.U.S. design assets (assets.js)
+for _old, _new in [
+    ('''<button class="nav-link" onclick="showPage('marketplace')">Marketplace</button>''', '''<button class="nav-link" onclick="showPage('marketplace')">Asset Store</button>'''),
+    ('''showPage('marketplace');closeMobileMenu()" style="padding:.875rem 0;border-bottom:1px solid var(--border);width:100%;text-align:left;font-size:14px;">Marketplace</button>''',
+     '''showPage('marketplace');closeMobileMenu()" style="padding:.875rem 0;border-bottom:1px solid var(--border);width:100%;text-align:left;font-size:14px;">Asset Store</button>'''),
+]:
+    rep(_old, _new)
+
 
 (root / 'public/index.html').write_text(s)
 print('wrote public/index.html', len(s), 'bytes')
+

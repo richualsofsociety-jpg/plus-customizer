@@ -255,6 +255,18 @@ applies when tokens are spent on production. Checkout shows the fee as its own l
   section, How it works step 3, and the Terms ("Service fee").
 - **Revenue:** every fee collected is a row in the `platform_fees` table (Supabase → Table Editor). Only admins can read it.
 
+### 16. Asset Store (design assets sold by P.L.U.S.)
+The Marketplace page is now the **Asset Store**: graphics, tech packs, mockups, patterns and brand kits made by
+P.L.U.S. People pay by card or with tokens (no service fee on assets) and download from **My library**.
+Files are private: only admins and buyers can download them, through a link that expires after 5 minutes.
+1. Run `supabase/assets.sql` once (ninth script; creates the tables and two storage buckets: `asset-previews`, public,
+   and `asset-files`, private).
+2. Redeploy `create-payment` and `stripe-webhook`.
+3. Admin → **ASSETS**: add a title, category, price, the files included, a description, a preview image and the file
+   to sell (use a ZIP for several files, up to 500 MB). Tick **Live in the store** to publish. An asset can't go live
+   without its file.
+- Sales show at the top of Admin → ASSETS. The license is in the Terms ("Asset Store").
+
 ## Notes
 - Guests can request quotes and upload artwork without an account; files are private and only
   the uploader (if signed in) and admins can download them.

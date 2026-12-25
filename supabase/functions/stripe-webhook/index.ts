@@ -1,6 +1,7 @@
 // Supabase Edge Function: Stripe tells us when a payment went through.
 // This is the ONLY place that marks a card payment as paid: order deposits
-// and balances, and P.L.U.S. Tokens (credited, or the gift sent).
+// and balances, studio quotes, Asset Store purchases, and P.L.U.S. Tokens
+// (credited, or the gift sent).
 //
 // Secrets (Supabase → Edge Functions → Secrets):
 //   STRIPE_SECRET_KEY       same key as create-payment
@@ -42,6 +43,15 @@ Deno.serve(async (req) => {
     if (error) { console.error("tokens", error.message); return new Response("tokens: " + error.message, { status: 500 }); }
     if (data === "amount mismatch") return new Response("amount mismatch", { status: 400 });
     return new Response("tokens: " + data);
+  }
+
+  if (pi.metadata?.kind === "asset" && pi.metadata?.purchase_id) {
+    const { data, error } = await db.rpc("plus_asset_paid", {
+      p_purchase: pi.metadata.purchase_id, p_amount: pi.amount_received, p_currency: pi.currency, p_intent: pi.id,
+    });
+    if (error) { console.error("asset", error.message); return new Response("asset: " + error.message, { status: 500 }); }
+    if (data === "amount mismatch") return new Response("amount mismatch", { status: 400 });
+    return new Response("asset: " + data);
   }
 
   // Orders and studio quotes: the database checks the amount (incl. the

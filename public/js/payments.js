@@ -118,16 +118,24 @@
     return r.data || null;
   }
 
-  // src: 'contract' (marketplace order, default) or 'request' (studio quote)
+  // src: 'contract' (marketplace order, default), 'request' (studio quote) or 'asset' (Asset Store)
   window.plusOpenPay = function (id, kind, src) {
     kind = kind === 'balance' ? 'balance' : 'deposit';
-    src = src === 'request' ? 'request' : 'contract';
+    src = src === 'request' || src === 'asset' ? src : 'contract';
     signedIn(async function () {
       var st = getStripeClient();
       if (!st) { toast('Payments are not switched on yet. Please contact the studio.'); return; }
       await loadFee();
-      var order, rows, base, cur;
-      if (src === 'request') {
+      var order, rows, base, cur, fee;
+      if (src === 'asset') {
+        var ar = await sb().from('assets').select('id,title,price_cents,formats,active').eq('id', id).maybeSingle();
+        order = ar.data;
+        if (!order || !order.active) { toast('That asset isn’t available right now.'); return; }
+        base = order.price_cents; cur = 'USD'; fee = 0;
+        rows = '<div class="plus-pay-row"><span>Asset</span><b>' + esc(order.title) + '</b></div>' +
+          (order.formats ? '<div class="plus-pay-row"><span>Files</span><b>' + esc(order.formats) + '</b></div>' : '') +
+          '<div class="plus-pay-row"><span>Sold by</span><b>P.L.U.S.</b></div>';
+      } else if (src === 'request') {
         order = await loadRequest(id);
         if (!order) { toast('We couldn’t find that quote. Please refresh and try again.'); return; }
         base = requestDue(order, kind); cur = order.currency || 'USD';
@@ -144,11 +152,13 @@
           '<div class="plus-pay-row"><span>Producer</span><b>' + esc(order.producer_name) + '</b></div>' +
           '<div class="plus-pay-row"><span>Order total</span><b>' + money(order.total_amount, cur) + '</b></div>';
       }
-      var fee = feeCents(base), amount = (base + fee) / 100;
+      if (fee == null) fee = feeCents(base);
+      var amount = (base + fee) / 100;
 
       var m = modal();
-      document.getElementById('plus-pay-title').textContent = kind === 'deposit' ? 'Pay 50% deposit' : 'Pay remaining balance';
-      document.getElementById('plus-pay-sum').innerHTML = rows +
+      document.getElementById('plus-pay-title').textContent = src === 'asset' ? 'Buy asset' : kind === 'deposit' ? 'Pay 50% deposit' : 'Pay remaining balance';
+      document.getElementById('plus-pay-sum').innerHTML = src === 'asset' ? rows +
+        '<div class="plus-pay-row due"><span>Due now</span><b id="plus-pay-due">' + money(amount, cur) + '</b></div>' : rows +
         '<div class="plus-pay-row"><span>' + (kind === 'deposit' ? 'Deposit (50%)' : 'Balance') + '</span><b>' + money(base / 100, cur) + '</b></div>' +
         '<div class="plus-pay-row"><span>P.L.U.S. service fee (' + FEE_PCT + '%)</span><b>' + money(fee / 100, cur) + '</b></div>' +
         '<div class="plus-pay-row due"><span>Due now</span><b id="plus-pay-due">' + money(amount, cur) + '</b></div>';
@@ -159,7 +169,7 @@
       document.body.style.overflow = 'hidden';
 
       var res;
-      var payBody = src === 'request' ? { request_id: id, kind: kind } : { contract_id: id, kind: kind };
+      var payBody = src === 'asset' ? { kind: 'asset', asset_id: id } : src === 'request' ? { request_id: id, kind: kind } : { contract_id: id, kind: kind };
       try { res = await sb().functions.invoke('create-payment', { body: payBody }); }
       catch (e) { res = { error: e }; }
       var data = res && res.data;
@@ -212,7 +222,7 @@
     var label = document.getElementById('plus-pay-btn').textContent;
     setErr('');
     setBusy(true, 'Processing…');
-    var back = location.origin + location.pathname + '?' + (state.src === 'request' ? 'request' : 'order') + '=' + encodeURIComponent(state.id);
+    var back = location.origin + location.pathname + '?' + (state.src === 'request' ? 'request' : state.src === 'asset' ? 'asset' : 'order') + '=' + encodeURIComponent(state.id);
     var r = await st.confirmPayment({ elements: state.elements, redirect: 'if_required', confirmParams: { return_url: back } });
     if (r.error) {
       setErr(r.error.message || 'Your payment didn’t go through. Please check the details and try again.');
@@ -231,6 +241,13 @@
   // The webhook marks the order paid a moment after Stripe confirms.
   async function waitForPaid(id, kind, tries, src) {
     tries = tries || 0;
+    if (src === 'asset') {
+      var u = user(), q = u ? await sb().from('asset_purchases').select('id').eq('asset_id', id).eq('buyer_id', u.id).eq('status', 'paid').limit(1) : null;
+      if (q && q.data && q.data.length) { toast('Payment confirmed. Your download is ready in My library.'); if (window.plusAssetsRefresh) plusAssetsRefresh(id); return; }
+      if (tries < 10) setTimeout(function () { waitForPaid(id, kind, tries + 1, src); }, 2000);
+      else toast('Payment received. Your download will appear in My library in a minute.');
+      return;
+    }
     var c = src === 'request' ? await loadRequest(id) : await loadContract(id);
     var done = c && (kind === 'deposit' ? !!c.deposit_paid_at : !!c.balance_paid_at);
     if (done) {
@@ -246,7 +263,7 @@
   (function handleReturn() {
     var q = new URLSearchParams(location.search);
     var secret = q.get('payment_intent_client_secret');
-    var order = q.get('order') || q.get('request'), src = q.get('request') ? 'request' : 'contract';
+    var order = q.get('order') || q.get('request') || q.get('asset'), src = q.get('request') ? 'request' : q.get('asset') ? 'asset' : 'contract';
     if (!secret || !order) return;
     history.replaceState(null, '', location.pathname);
     var st = getStripeClient();

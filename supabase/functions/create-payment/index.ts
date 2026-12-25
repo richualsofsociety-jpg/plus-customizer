@@ -10,6 +10,9 @@
 // comes from the quote the admin set (plus_request_due in fees.sql). Only
 // the person who sent the request can pay it.
 //
+// Asset Store: { kind: "asset", asset_id }. The price comes from the
+// assets table (assets.sql); the file unlocks when stripe-webhook confirms.
+//
 // Orders and studio quotes include the P.L.U.S. service fee
 // (plus_fee_cents in fees.sql). Buying tokens has no fee.
 //
@@ -97,6 +100,42 @@ Deno.serve(async (req) => {
     });
     await db.from("token_orders").update({ stripe_payment_intent: pi.id }).eq("id", order.id);
     return reply({ clientSecret: pi.client_secret, amount: cents, currency: "usd", tokens, bonus_pct: bonusPct, order_id: order.id, gift_id: giftId });
+  }
+
+  if (body.kind === "asset") {
+    const assetId = String(body.asset_id ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(assetId)) return reply({ error: "Unknown asset." }, 400);
+    const { data: a } = await db.from("assets").select("id,title,price_cents,active").eq("id", assetId).maybeSingle();
+    if (!a || !a.active) return reply({ error: "That asset isn't available." }, 404);
+    const { data: owned } = await db.from("asset_purchases").select("id").eq("asset_id", a.id).eq("buyer_id", user.id).eq("status", "paid").limit(1);
+    if (owned && owned.length) return reply({ error: "You already own this asset." }, 409);
+    // reuse an open purchase for the same asset and price
+    const { data: open } = await db.from("asset_purchases").select("*").eq("asset_id", a.id).eq("buyer_id", user.id)
+      .eq("status", "pending").eq("price_cents", a.price_cents).order("created_at", { ascending: false }).limit(1);
+    let purchase = open && open[0];
+    if (purchase?.stripe_payment_intent) {
+      try {
+        const pi = await stripe.paymentIntents.retrieve(purchase.stripe_payment_intent);
+        if (pi.amount === a.price_cents && !["succeeded", "canceled"].includes(pi.status)) {
+          return reply({ clientSecret: pi.client_secret, amount: a.price_cents, currency: "usd", purchase_id: purchase.id });
+        }
+      } catch (_) { /* make a new one */ }
+    }
+    if (!purchase) {
+      const { data: np, error: perr } = await db.from("asset_purchases")
+        .insert({ asset_id: a.id, buyer_id: user.id, price_cents: a.price_cents, method: "card" }).select("*").single();
+      if (perr) return reply({ error: "Couldn't start the purchase: " + perr.message }, 500);
+      purchase = np;
+    }
+    const pi = await stripe.paymentIntents.create({
+      amount: a.price_cents, currency: "usd",
+      automatic_payment_methods: { enabled: true },
+      receipt_email: user.email ?? undefined,
+      description: `P.L.U.S. Asset Store — ${a.title}`,
+      metadata: { kind: "asset", purchase_id: purchase.id, asset_id: a.id, buyer_id: user.id },
+    });
+    await db.from("asset_purchases").update({ stripe_payment_intent: pi.id }).eq("id", purchase.id);
+    return reply({ clientSecret: pi.client_secret, amount: a.price_cents, currency: "usd", purchase_id: purchase.id });
   }
 
   const kind = body.kind === "balance" ? "balance" : "deposit";
